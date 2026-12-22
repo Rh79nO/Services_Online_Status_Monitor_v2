@@ -24,13 +24,13 @@
     "openai": {
       "enabled": true,
       "name": "OpenAI",
-      "source": "statuspage",
+      "source": "component_status",
       "url": "https://status.openai.com/api/v2/summary.json",
       "status_url": "https://status.openai.com/",
-      "important_components": [
-        "ChatGPT",
-        "Conversations",
-        "Login"
+      "important_component_ids": [
+        "01JMXBNJXGV1T5GT2M9XA83XNG",
+        "01JMXBNJXG1S2D9V65P1ZZTD94",
+        "01KX45G1SH21AX5DT93D4HMF0P"
       ]
     },
     "epic": {
