@@ -1,1 +1,70 @@
-
+{
+  "settings": {
+    "confirmation_checks": 2,
+    "recovery_checks": 2,
+    "critical_immediate": true,
+    "request_timeout": 15,
+    "discord_username": "Service Status Monitor"
+  },
+  "services": {
+    "discord": {
+      "enabled": true,
+      "name": "Discord",
+      "source": "statuspage",
+      "url": "https://discordstatus.com/api/v2/summary.json",
+      "status_url": "https://discordstatus.com/",
+      "important_components": [
+        "API",
+        "Gateway",
+        "Messaging",
+        "Authentication",
+        "Login"
+      ]
+    },
+    "openai": {
+      "enabled": true,
+      "name": "OpenAI",
+      "source": "statuspage",
+      "url": "https://status.openai.com/api/v2/summary.json",
+      "status_url": "https://status.openai.com/",
+      "important_components": [
+        "ChatGPT",
+        "Conversations",
+        "Login"
+      ]
+    },
+    "epic": {
+      "enabled": true,
+      "name": "Epic Games",
+      "source": "statuspage",
+      "url": "https://status.epicgames.com/api/v2/summary.json",
+      "status_url": "https://status.epicgames.com/",
+      "important_components": [
+        "Epic Account Services",
+        "Login",
+        "Authentication",
+        "Epic Online Services"
+      ]
+    },
+    "steam": {
+      "enabled": false,
+      "name": "Steam",
+      "source": "unconfigured",
+      "important_components": [
+        "Login",
+        "Connection",
+        "Steam Community"
+      ]
+    },
+    "ubisoft": {
+      "enabled": false,
+      "name": "Ubisoft Connect",
+      "source": "unconfigured",
+      "important_components": [
+        "Login",
+        "Authentication",
+        "Ubisoft Connect"
+      ]
+    }
+  }
+}
