@@ -1,0 +1,81 @@
+name: Service Status Monitor
+
+on:
+  workflow_dispatch:
+
+  repository_dispatch:
+    types:
+      - check-status
+
+permissions:
+  contents: write
+
+concurrency:
+  group: service-status-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: Check Service Status
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    steps:
+
+      # ------------------------------------------------------
+      # 1. CHECKOUT REPOSITORY
+      # ------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      # ------------------------------------------------------
+      # 2. SETUP PYTHON
+      # ------------------------------------------------------
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      # ------------------------------------------------------
+      # 3. INSTALL DEPENDENCIES
+      # ------------------------------------------------------
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ------------------------------------------------------
+      # 4. RUN STATUS MONITOR
+      # ------------------------------------------------------
+
+      - name: Run status monitor
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python monitor.py
+
+      # ------------------------------------------------------
+      # 5. SAVE UPDATED STATUS
+      # ------------------------------------------------------
+
+      - name: Commit status changes
+        run: |
+          if git diff --quiet -- status.json; then
+            echo "No status changes to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add status.json
+          git commit -m "Update service status [skip ci]"
+          git push
