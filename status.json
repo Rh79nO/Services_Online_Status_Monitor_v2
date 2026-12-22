@@ -1,0 +1,47 @@
+{
+  "discord": {
+    "status": "operational",
+    "fail_count": 0,
+    "success_count": 0,
+    "alert_sent": false,
+    "message_id": null,
+    "last_reason": "",
+    "last_checked": null
+  },
+  "openai": {
+    "status": "operational",
+    "fail_count": 0,
+    "success_count": 0,
+    "alert_sent": false,
+    "message_id": null,
+    "last_reason": "",
+    "last_checked": null
+  },
+  "epic": {
+    "status": "operational",
+    "fail_count": 0,
+    "success_count": 0,
+    "alert_sent": false,
+    "message_id": null,
+    "last_reason": "",
+    "last_checked": null
+  },
+  "steam": {
+    "status": "operational",
+    "fail_count": 0,
+    "success_count": 0,
+    "alert_sent": false,
+    "message_id": null,
+    "last_reason": "",
+    "last_checked": null
+  },
+  "ubisoft": {
+    "status": "operational",
+    "fail_count": 0,
+    "success_count": 0,
+    "alert_sent": false,
+    "message_id": null,
+    "last_reason": "",
+    "last_checked": null
+  }
+}
