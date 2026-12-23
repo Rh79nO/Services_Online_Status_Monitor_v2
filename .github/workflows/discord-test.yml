@@ -1,0 +1,116 @@
+name: Discord Webhook Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discord-test:
+    name: Send Discord Test Message
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 2
+
+    steps:
+      - name: Send test message to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import sys
+          import urllib.request
+          import urllib.error
+          from datetime import datetime, timezone
+
+          webhook = os.environ.get(
+              "DISCORD_WEBHOOK_URL", ""
+          ).strip()
+
+          if not webhook:
+              print("ERROR: DISCORD_WEBHOOK_URL secret is missing.")
+              sys.exit(1)
+
+          payload = {
+              "username": "Service Status Monitor",
+              "embeds": [
+                  {
+                      "title": "🔵 Service Status Monitor | Tesztüzenet",
+                      "description": (
+                          "A GitHub Actions sikeresen elküldte "
+                          "a tesztértesítést a Discord webhookon keresztül."
+                      ),
+                      "color": 3447003,
+                      "fields": [
+                          {
+                              "name": "Állapot",
+                              "value": "✅ Discord webhook működik",
+                              "inline": False
+                          },
+                          {
+                              "name": "Teszt típusa",
+                              "value": "Manuális webhook-ellenőrzés",
+                              "inline": False
+                          },
+                          {
+                              "name": "Megjegyzés",
+                              "value": (
+                                  "Ez nem valódi szolgáltatásleállás. "
+                                  "A monitor állapotfájlját nem módosítottuk."
+                              ),
+                              "inline": False
+                          }
+                      ],
+                      "footer": {
+                          "text": "Service Status Monitor | Webhook Test"
+                      },
+                      "timestamp": datetime.now(
+                          timezone.utc
+                      ).isoformat()
+                  }
+              ]
+          }
+
+          data = json.dumps(
+              payload,
+              ensure_ascii=False
+          ).encode("utf-8")
+
+          request = urllib.request.Request(
+              webhook,
+              data=data,
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "ServiceStatusMonitor-Test/1.0"
+              },
+              method="POST"
+          )
+
+          try:
+              with urllib.request.urlopen(
+                  request,
+                  timeout=15
+              ) as response:
+
+                  status = response.status
+
+                  print(f"Discord HTTP status: {status}")
+
+                  if status in (200, 204):
+                      print("SUCCESS: Discord webhook accepted the message.")
+                  else:
+                      print("ERROR: Unexpected Discord response.")
+                      sys.exit(1)
+
+          except urllib.error.HTTPError as error:
+              print(f"ERROR: Discord HTTP {error.code}")
+              sys.exit(1)
+
+          except urllib.error.URLError as error:
+              print(f"ERROR: Connection failed: {error.reason}")
+              sys.exit(1)
+
+          PY
