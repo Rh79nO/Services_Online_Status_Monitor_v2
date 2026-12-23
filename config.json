@@ -47,14 +47,18 @@
       ]
     },
     "steam": {
-      "enabled": false,
+      "enabled": true,
       "name": "Steam",
-      "source": "unconfigured",
-      "important_components": [
-        "Login",
-        "Connection",
-        "Steam Community"
-      ]
+      "source": "steamstat",
+      "url": "https://steamstat.us/not_an_api.json",
+      "status_url": "https://steamstat.us/",
+      "important_services": {
+        "community": "Steam Community",
+        "cms": "Steam Connection Managers"
+      },
+      "warning_codes": [1],
+      "outage_codes": [2],
+      "max_data_age_seconds": 1800
     },
     "ubisoft": {
       "enabled": false,
