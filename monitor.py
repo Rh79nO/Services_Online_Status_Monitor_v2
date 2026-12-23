@@ -1,17 +1,13 @@
 import os
-import json
 import sys
+import json
 import logging
-import requests
-
-from datetime import datetime, timezone
 from pathlib import Path
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+import requests
 
-# ============================================================
-# CONFIGURATION
-# ============================================================
 
 CONFIG_FILE = Path("config.json")
 STATUS_FILE = Path("status.json")
@@ -27,10 +23,6 @@ logging.basicConfig(
 
 logger = logging.getLogger("ServiceStatusMonitor")
 
-
-# ============================================================
-# CONSTANTS
-# ============================================================
 
 ACTIVE_INCIDENT_STATUSES = {
     "investigating",
@@ -51,12 +43,6 @@ KNOWN_COMPONENT_STATUSES = {
     "under_maintenance"
 }
 
-SEVERE_COMPONENT_STATUSES = {
-    "major_outage"
-}
-
-HEALTHY_COMPONENT_STATUS = "operational"
-
 
 # ============================================================
 # FILE HANDLING
@@ -64,11 +50,8 @@ HEALTHY_COMPONENT_STATUS = "operational"
 
 def load_json(path, default=None):
 
-    if default is None:
-        default = {}
-
     if not path.exists():
-        return default
+        return {} if default is None else default
 
     with open(path, "r", encoding="utf-8") as file:
         return json.load(file)
@@ -76,40 +59,39 @@ def load_json(path, default=None):
 
 def save_json(path, data):
 
-    temp_path = path.with_suffix(
-        path.suffix + ".tmp"
-    )
+    temp = path.with_suffix(path.suffix + ".tmp")
 
-    with open(temp_path, "w", encoding="utf-8") as file:
-
+    with open(temp, "w", encoding="utf-8") as file:
         json.dump(
             data,
             file,
             indent=2,
             ensure_ascii=False
         )
-
         file.write("\n")
 
-    os.replace(temp_path, path)
+    os.replace(temp, path)
 
-
-# ============================================================
-# TIME
-# ============================================================
 
 def utc_now():
 
-    return datetime.now(
-        timezone.utc
-    ).strftime("%Y-%m-%d %H:%M:%S UTC")
+    return datetime.now(timezone.utc).isoformat()
+
+
+def result(status, reason, critical=False):
+
+    return {
+        "status": status,
+        "reason": reason,
+        "critical": critical
+    }
 
 
 # ============================================================
-# HTTP REQUESTS
+# HTTP
 # ============================================================
 
-def fetch_status(url, timeout):
+def fetch_json(url, timeout):
 
     try:
 
@@ -117,7 +99,7 @@ def fetch_status(url, timeout):
             url,
             timeout=timeout,
             headers={
-                "User-Agent": "ServiceStatusMonitor/2.0",
+                "User-Agent": "ServiceStatusMonitor/3.0",
                 "Accept": "application/json"
             }
         )
@@ -127,29 +109,14 @@ def fetch_status(url, timeout):
         data = response.json()
 
         if not isinstance(data, dict):
-            raise ValueError("Invalid API response")
-
-        if not isinstance(data.get("components"), list):
-            raise ValueError("Missing components list")
-
-        # Some providers do not include incidents.
-        # Missing incidents are handled by the analyzer.
-
-        if (
-            "incidents" in data
-            and not isinstance(data["incidents"], list)
-        ):
-            raise ValueError("Invalid incidents list")
+            raise ValueError("JSON root is not an object")
 
         return data
 
-    except (
-        requests.RequestException,
-        ValueError
-    ) as error:
+    except (requests.RequestException, ValueError) as error:
 
         logger.warning(
-            "Status API unavailable: %s | %s",
+            "API unavailable: %s | %s",
             url,
             error
         )
@@ -158,262 +125,140 @@ def fetch_status(url, timeout):
 
 
 # ============================================================
-# COMPONENT MATCHING
+# STATUSPAGE COMPONENT MATCHING
 # ============================================================
 
-def is_important_component(component, service_config):
+def important_component(component, config):
 
     if not isinstance(component, dict):
         return False
 
-    component_id = str(
-        component.get("id", "")
-    )
+    ids = config.get("important_component_ids")
 
-    component_name = str(
-        component.get("name", "")
-    ).casefold()
+    if ids is not None:
 
-    # --------------------------------------------------------
-    # MATCH BY EXACT COMPONENT ID
-    # --------------------------------------------------------
-
-    important_ids = service_config.get(
-        "important_component_ids"
-    )
-
-    if important_ids is not None:
-
-        return component_id in {
-            str(item)
-            for item in important_ids
+        return str(component.get("id", "")) in {
+            str(value) for value in ids
         }
 
-    # --------------------------------------------------------
-    # MATCH BY COMPONENT NAME
-    # --------------------------------------------------------
+    name = str(component.get("name", "")).casefold()
 
-    keywords = service_config.get(
-        "important_components",
-        []
-    )
-
-    for keyword in keywords:
+    for keyword in config.get("important_components", []):
 
         if not isinstance(keyword, str):
             continue
 
         keyword = keyword.strip().casefold()
 
-        if keyword and keyword in component_name:
+        if keyword and keyword in name:
             return True
 
     return False
 
 
-def get_important_components(data, service_config):
+def get_components(data, config):
 
-    components = []
-
-    for component in data.get("components", []):
-
-        if is_important_component(
-            component,
-            service_config
-        ):
-
-            components.append(component)
-
-    return components
+    return [
+        component
+        for component in data["components"]
+        if important_component(component, config)
+    ]
 
 
-# ============================================================
-# INCIDENT MATCHING
-# ============================================================
+def incident_affects(incident, components):
 
-def incident_affects_components(
-    incident,
-    important_components
-):
-
-    important_ids = {
+    ids = {
         str(component.get("id"))
-        for component in important_components
+        for component in components
         if component.get("id") is not None
     }
 
-    incident_components = incident.get(
-        "components",
-        []
-    )
+    affected = incident.get("components", [])
 
-    if not isinstance(incident_components, list):
+    if not isinstance(affected, list):
         return False
 
-    for component in incident_components:
+    for component in affected:
 
         if isinstance(component, dict):
-
             component_id = component.get("id")
-
         else:
-
             component_id = component
 
-        if (
-            component_id is not None
-            and str(component_id) in important_ids
-        ):
-
+        if str(component_id) in ids:
             return True
 
     return False
 
 
 # ============================================================
-# STATUS ANALYSIS
+# STATUSPAGE ANALYSIS
 # ============================================================
 
-def analyze_status(data, service_config):
+def analyze_statuspage(data, config):
 
-    service_name = service_config.get(
-        "name",
-        "Unknown"
-    )
+    if not isinstance(data.get("components"), list):
+        return result("unknown", "Missing components")
 
-    source = service_config.get(
-        "source",
-        "statuspage"
-    )
+    components = get_components(data, config)
 
-    important_components = get_important_components(
-        data,
-        service_config
-    )
+    if not components:
+        return result("unknown", "No matching components")
 
-    # --------------------------------------------------------
-    # NO MATCHING COMPONENTS
-    # --------------------------------------------------------
-
-    if not important_components:
-
-        logger.warning(
-            "%s: no matching important components found",
-            service_name
-        )
-
-        return {
-            "status": "unknown",
-            "critical": False,
-            "reason": "No matching important components"
-        }
-
-    # --------------------------------------------------------
-    # VERIFY CONFIGURED COMPONENT IDS
-    # --------------------------------------------------------
-
-    configured_ids = service_config.get(
-        "important_component_ids"
-    )
+    configured_ids = config.get("important_component_ids")
 
     if configured_ids is not None:
 
-        found_ids = {
+        found = {
             str(component.get("id"))
-            for component in important_components
+            for component in components
         }
 
-        missing_ids = (
-            set(map(str, configured_ids))
-            - found_ids
-        )
-
-        if missing_ids:
-
-            logger.warning(
-                "%s: configured component IDs missing: %s",
-                service_name,
-                ", ".join(sorted(missing_ids))
+        if set(map(str, configured_ids)) - found:
+            return result(
+                "unknown",
+                "Configured component IDs missing"
             )
-
-            return {
-                "status": "unknown",
-                "critical": False,
-                "reason": "Configured components missing"
-            }
 
     problems = []
-    partial_problems = []
+    degraded = []
     critical = False
 
-    # --------------------------------------------------------
-    # CHECK COMPONENT STATUS
-    # --------------------------------------------------------
+    for component in components:
 
-    for component in important_components:
+        name = str(component.get("name", "Unknown"))
+        status = component.get("status")
 
-        component_name = component.get(
-            "name",
-            "Unknown component"
-        )
+        if status not in KNOWN_COMPONENT_STATUSES:
 
-        component_status = component.get(
-            "status",
-            "unknown"
-        )
-
-        if component_status not in KNOWN_COMPONENT_STATUSES:
-
-            logger.warning(
-                "%s: unknown component status: %s",
-                service_name,
-                component_status
+            return result(
+                "unknown",
+                f"Unknown component status: {name}"
             )
 
-            return {
-                "status": "unknown",
-                "critical": False,
-                "reason": "Unknown component status"
-            }
-
-        if component_status in SEVERE_COMPONENT_STATUSES:
+        if status == "major_outage":
 
             problems.append(
-                f"{component_name}: {component_status}"
+                f"{name}: major outage"
             )
 
-        elif component_status != HEALTHY_COMPONENT_STATUS:
+        elif status != "operational":
 
-            partial_problems.append(
-                f"{component_name}: {component_status}"
+            degraded.append(
+                f"{name}: {status}"
             )
 
-    # --------------------------------------------------------
-    # CHECK INCIDENTS
-    # --------------------------------------------------------
-
-    if source == "statuspage":
+    if config.get("source") == "statuspage":
 
         incidents = data.get("incidents")
 
-        if incidents is None:
-
-            logger.warning(
-                "%s: incidents list missing",
-                service_name
-            )
-
-            # Component status can still prove a major outage,
-            # but cannot prove complete recovery when incident
-            # information is unexpectedly missing.
+        if not isinstance(incidents, list):
 
             if not problems:
-
-                return {
-                    "status": "unknown",
-                    "critical": False,
-                    "reason": "Incident data unavailable"
-                }
+                return result(
+                    "unknown",
+                    "Incident data unavailable"
+                )
 
             incidents = []
 
@@ -422,148 +267,231 @@ def analyze_status(data, service_config):
             if not isinstance(incident, dict):
                 continue
 
-            incident_status = incident.get(
-                "status",
-                ""
-            )
-
-            incident_impact = incident.get(
-                "impact",
-                ""
-            )
-
-            if incident_status not in ACTIVE_INCIDENT_STATUSES:
+            if incident.get("status") not in ACTIVE_INCIDENT_STATUSES:
                 continue
 
-            if incident_impact not in SEVERE_IMPACTS:
+            impact = incident.get("impact")
+
+            if impact not in SEVERE_IMPACTS:
                 continue
 
-            if not incident_affects_components(
-                incident,
-                important_components
-            ):
+            if not incident_affects(incident, components):
                 continue
 
-            incident_name = incident.get(
-                "name",
-                "Service incident"
+            problems.append(
+                str(incident.get("name", "Service incident"))
             )
 
-            problems.append(incident_name)
-
-            if incident_impact == "critical":
+            if impact == "critical":
                 critical = True
-
-    # --------------------------------------------------------
-    # FINAL RESULT
-    # --------------------------------------------------------
-
-    problems = list(dict.fromkeys(problems))
 
     if problems:
 
-        return {
-            "status": "outage",
-            "critical": critical,
-            "reason": "; ".join(problems)
-        }
+        return result(
+            "outage",
+            "; ".join(dict.fromkeys(problems)),
+            critical
+        )
 
-    # A degraded or partially unavailable component is not
-    # a major outage, but it is also not fully operational.
-    # Do not use it to confirm recovery.
+    if degraded:
 
-    if partial_problems:
+        return result(
+            "degraded",
+            "; ".join(degraded)
+        )
 
-        return {
-            "status": "degraded",
-            "critical": False,
-            "reason": "; ".join(partial_problems)
-        }
-
-    return {
-        "status": "operational",
-        "critical": False,
-        "reason": "Important components operational"
-    }
+    return result(
+        "operational",
+        "Important components operational"
+    )
 
 
 # ============================================================
-# DISCORD EMBEDS
+# STEAMSTAT ANALYSIS
 # ============================================================
 
-def create_embed(
-    service_name,
-    service_url,
-    status,
-    reason
-):
+def analyze_steam(data, config):
 
-    if status == "outage":
+    notice = data.get("notice", "")
 
-        title = (
-            f"🔴 {service_name} | "
-            "Szolgáltatási probléma"
+    if not isinstance(notice, str):
+
+        return result(
+            "unknown",
+            "Invalid SteamStat notice"
         )
 
-        description = (
-            "Jelentős probléma észlelhető "
-            "egy fontos szolgáltatásnál."
+    if "not a public API" in notice.lower():
+
+        logger.warning(
+            "SteamStat.us is not a supported public API"
         )
 
-        color = 15158332
+    timestamp = data.get("time")
 
-        status_text = (
-            "🔴 Szolgáltatási probléma"
+    if type(timestamp) is not int:
+
+        return result(
+            "unknown",
+            "Missing SteamStat timestamp"
         )
 
-    else:
+    try:
 
-        title = (
-            f"🟢 {service_name} | "
-            "Helyreállt"
-        )
-
-        description = (
-            "A korábban érintett szolgáltatás "
-            "ismét megfelelően működik."
-        )
-
-        color = 3066993
-
-        status_text = "🟢 Helyreállt"
-
-    embed = {
-        "title": title,
-        "description": description,
-        "color": color,
-        "fields": [
-            {
-                "name": "Állapot",
-                "value": status_text,
-                "inline": False
-            },
-            {
-                "name": "Részletek",
-                "value": str(reason)[:1000],
-                "inline": False
-            }
-        ],
-        "footer": {
-            "text": "Service Status Monitor"
-        },
-        "timestamp": datetime.now(
+        updated = datetime.fromtimestamp(
+            timestamp,
             timezone.utc
-        ).isoformat()
-    }
+        )
 
-    if service_url:
-        embed["url"] = service_url
+        age = (
+            datetime.now(timezone.utc) - updated
+        ).total_seconds()
 
-    return embed
+    except (ValueError, OverflowError, OSError):
+
+        return result(
+            "unknown",
+            "Invalid SteamStat timestamp"
+        )
+
+    max_age = int(
+        config.get("max_data_age_seconds", 1800)
+    )
+
+    if age < -300 or age > max_age:
+
+        return result(
+            "unknown",
+            f"SteamStat data is stale or invalid: {age:.0f}s"
+        )
+
+    services = data.get("services")
+
+    if not isinstance(services, list):
+
+        return result(
+            "unknown",
+            "Missing SteamStat services"
+        )
+
+    important = config.get("important_services", {})
+
+    if not isinstance(important, dict) or not important:
+
+        return result(
+            "unknown",
+            "No Steam services configured"
+        )
+
+    warning_codes = set(
+        config.get("warning_codes", [1])
+    )
+
+    outage_codes = set(
+        config.get("outage_codes", [2])
+    )
+
+    found = {}
+
+    for item in services:
+
+        if not isinstance(item, list) or len(item) < 3:
+            continue
+
+        service_id, code, description = item[:3]
+
+        if not isinstance(service_id, str):
+            continue
+
+        if service_id not in important:
+            continue
+
+        if service_id in found:
+
+            return result(
+                "unknown",
+                f"Duplicate Steam service: {service_id}"
+            )
+
+        if type(code) is not int:
+
+            return result(
+                "unknown",
+                f"Invalid status code: {service_id}"
+            )
+
+        if code not in ({0} | warning_codes | outage_codes):
+
+            return result(
+                "unknown",
+                f"Unknown status code: {service_id}={code}"
+            )
+
+        found[service_id] = {
+            "code": code,
+            "description": str(description)[:200]
+        }
+
+    missing = set(important) - set(found)
+
+    if missing:
+
+        return result(
+            "unknown",
+            "Missing Steam services: "
+            + ", ".join(sorted(missing))
+        )
+
+    outages = []
+    warnings = []
+
+    for service_id, service in found.items():
+
+        name = important[service_id]
+        code = service["code"]
+        description = service["description"]
+
+        logger.info(
+            "Steam component: %s | code=%s | %s",
+            name,
+            code,
+            description
+        )
+
+        if code in outage_codes:
+
+            outages.append(
+                f"{name}: {description}"
+            )
+
+        elif code in warning_codes:
+
+            warnings.append(
+                f"{name}: {description}"
+            )
+
+    if outages:
+
+        return result(
+            "outage",
+            "; ".join(outages)
+        )
+
+    if warnings:
+
+        return result(
+            "degraded",
+            "; ".join(warnings)
+        )
+
+    return result(
+        "operational",
+        "Steam Community and Connection Managers operational"
+    )
 
 
 # ============================================================
-# DISCORD WEBHOOK
+# DISCORD
 # ============================================================
 
 def valid_webhook():
@@ -573,56 +501,89 @@ def valid_webhook():
 
     parsed = urlparse(DISCORD_WEBHOOK)
 
+    parts = parsed.path.strip("/").split("/")
+
     return (
         parsed.scheme == "https"
         and parsed.hostname in {
             "discord.com",
             "discordapp.com"
         }
-        and parsed.path.startswith(
-            "/api/webhooks/"
-        )
+        and len(parts) == 4
+        and parts[0:2] == ["api", "webhooks"]
+        and all(parts[2:])
     )
 
 
-def send_discord_message(
-    embed,
-    username,
-    timeout
-):
+def create_embed(name, url, status, reason):
+
+    outage = status == "outage"
+
+    embed = {
+        "title": (
+            f"🔴 {name} | Szolgáltatási probléma"
+            if outage
+            else f"🟢 {name} | Helyreállt"
+        ),
+        "description": (
+            "Jelentős probléma egy fontos szolgáltatásnál."
+            if outage
+            else "A korábban érintett szolgáltatás helyreállt."
+        ),
+        "color": 15158332 if outage else 3066993,
+        "fields": [
+            {
+                "name": "Állapot",
+                "value": (
+                    "🔴 Szolgáltatási probléma"
+                    if outage
+                    else "🟢 Helyreállt"
+                ),
+                "inline": False
+            },
+            {
+                "name": "Részletek",
+                "value": str(reason)[:1000] or "Nincs részlet",
+                "inline": False
+            }
+        ],
+        "footer": {
+            "text": "Service Status Monitor"
+        },
+        "timestamp": utc_now()
+    }
+
+    if url:
+        embed["url"] = url
+
+    return embed
+
+
+def send_discord(embed, username, timeout):
 
     if not valid_webhook():
 
-        logger.error(
-            "Missing or invalid Discord webhook"
-        )
-
+        logger.error("Invalid Discord webhook")
         return None
-
-    payload = {
-        "username": username,
-        "embeds": [embed]
-    }
 
     try:
 
         response = requests.post(
             DISCORD_WEBHOOK,
             params={"wait": "true"},
-            json=payload,
+            json={
+                "username": username,
+                "embeds": [embed]
+            },
             timeout=timeout
         )
 
         response.raise_for_status()
 
-        message = response.json()
-
-        message_id = message.get("id")
+        message_id = response.json().get("id")
 
         if not message_id:
-            raise ValueError(
-                "Discord did not return message ID"
-            )
+            raise ValueError("Missing Discord message ID")
 
         logger.info(
             "Discord alert sent: %s",
@@ -631,10 +592,7 @@ def send_discord_message(
 
         return str(message_id)
 
-    except (
-        requests.RequestException,
-        ValueError
-    ) as error:
+    except (requests.RequestException, ValueError) as error:
 
         logger.error(
             "Discord send failed: %s",
@@ -644,30 +602,18 @@ def send_discord_message(
         return None
 
 
-def edit_discord_message(
-    message_id,
-    embed,
-    timeout
-):
+def edit_discord(message_id, embed, timeout):
 
     if not valid_webhook() or not message_id:
         return False
 
-    webhook_url = DISCORD_WEBHOOK.split("?")[0].rstrip("/")
-
-    edit_url = (
-        webhook_url
-        + "/messages/"
-        + str(message_id)
-    )
+    base_url = DISCORD_WEBHOOK.split("?")[0].rstrip("/")
 
     try:
 
         response = requests.patch(
-            edit_url,
-            json={
-                "embeds": [embed]
-            },
+            f"{base_url}/messages/{message_id}",
+            json={"embeds": [embed]},
             timeout=timeout
         )
 
@@ -691,10 +637,10 @@ def edit_discord_message(
 
 
 # ============================================================
-# STATE MANAGEMENT
+# STATE
 # ============================================================
 
-def default_service_state():
+def default_state():
 
     return {
         "status": "operational",
@@ -707,58 +653,28 @@ def default_service_state():
     }
 
 
-# ============================================================
-# PROCESS SERVICE
-# ============================================================
+def process_service(service_id, config, settings, previous):
 
-def process_service(
-    service_id,
-    service_config,
-    settings,
-    previous_state
-):
+    name = config.get("name", service_id)
 
-    service_name = service_config.get(
-        "name",
-        service_id
-    )
+    logger.info("Checking service: %s", name)
 
-    logger.info(
-        "Checking service: %s",
-        service_name
-    )
-
-    state = default_service_state()
-
-    state.update(previous_state)
+    state = default_state()
+    state.update(previous)
 
     timeout = max(
         1,
-        int(settings.get(
-            "request_timeout",
-            15
-        ))
+        int(settings.get("request_timeout", 15))
     )
 
-    confirmation_checks = max(
+    confirmation = max(
         1,
-        int(settings.get(
-            "confirmation_checks",
-            2
-        ))
+        int(settings.get("confirmation_checks", 2))
     )
 
-    recovery_checks = max(
+    recovery = max(
         1,
-        int(settings.get(
-            "recovery_checks",
-            2
-        ))
-    )
-
-    critical_immediate = settings.get(
-        "critical_immediate",
-        True
+        int(settings.get("recovery_checks", 2))
     )
 
     username = settings.get(
@@ -766,116 +682,81 @@ def process_service(
         "Service Status Monitor"
     )
 
-    url = service_config.get("url")
+    source = config.get("source")
+    url = config.get("url")
 
     if not url:
 
-        logger.warning(
-            "%s: no status API configured",
-            service_name
-        )
-
+        logger.warning("%s: missing URL", name)
         return state
 
-    data = fetch_status(
-        url,
-        timeout
-    )
+    data = fetch_json(url, timeout)
 
     state["last_checked"] = utc_now()
 
     if data is None:
 
-        logger.warning(
-            "%s: status UNKNOWN",
-            service_name
-        )
-
         state["fail_count"] = 0
         state["success_count"] = 0
 
+        logger.warning("%s: unknown", name)
+
         return state
 
-    result = analyze_status(
-        data,
-        service_config
-    )
+    if source == "steamstat":
 
-    current_status = result["status"]
+        current = analyze_steam(data, config)
+
+    elif source in {"statuspage", "component_status"}:
+
+        current = analyze_statuspage(data, config)
+
+    else:
+
+        current = result(
+            "unknown",
+            "Unsupported source"
+        )
+
+    status = current["status"]
 
     logger.info(
         "%s: %s | %s",
-        service_name,
-        current_status,
-        result["reason"]
+        name,
+        status,
+        current["reason"]
     )
 
-    # --------------------------------------------------------
-    # UNKNOWN
-    # --------------------------------------------------------
-
-    if current_status == "unknown":
+    if status in {"unknown", "degraded"}:
 
         state["fail_count"] = 0
         state["success_count"] = 0
 
-        logger.warning(
-            "%s: insufficient status information",
-            service_name
-        )
-
         return state
 
-    # --------------------------------------------------------
-    # DEGRADED
-    # --------------------------------------------------------
-
-    if current_status == "degraded":
-
-        # Minor degradation does not trigger an alert.
-        # It also cannot confirm complete recovery.
-
-        state["fail_count"] = 0
-        state["success_count"] = 0
-
-        logger.info(
-            "%s: minor degradation ignored",
-            service_name
-        )
-
-        return state
-
-    # --------------------------------------------------------
-    # OUTAGE
-    # --------------------------------------------------------
-
-    if current_status == "outage":
+    if status == "outage":
 
         state["fail_count"] += 1
-
         state["success_count"] = 0
 
         should_alert = (
-            state["fail_count"] >= confirmation_checks
+            state["fail_count"] >= confirmation
             or (
-                result["critical"]
-                and critical_immediate
+                current["critical"]
+                and settings.get("critical_immediate", True)
             )
         )
 
         if should_alert and not state["alert_sent"]:
 
             embed = create_embed(
-                service_name,
-                service_config.get(
-                    "status_url",
-                    ""
-                ),
+                name,
+                config.get("status_url", ""),
                 "outage",
-                result["reason"]
+                current["reason"]
             )
 
-            message_id = send_discord_message(
+            message_id = send_discord(
                 embed,
                 username,
                 timeout
@@ -886,12 +767,7 @@ def process_service(
                 state["alert_sent"] = True
                 state["message_id"] = message_id
                 state["status"] = "outage"
-                state["last_reason"] = result["reason"]
-
-                logger.info(
-                    "%s: outage alert confirmed",
-                    service_name
-                )
+                state["last_reason"] = current["reason"]
 
         elif state["alert_sent"]:
 
@@ -899,56 +775,36 @@ def process_service(
 
         return state
 
-    # --------------------------------------------------------
-    # OPERATIONAL
-    # --------------------------------------------------------
-
-    if current_status == "operational":
+    if status == "operational":
 
         state["success_count"] += 1
-
         state["fail_count"] = 0
 
         if not state["alert_sent"]:
 
             state["status"] = "operational"
-
             return state
 
-        if state["success_count"] < recovery_checks:
+        if state["success_count"] < recovery:
 
             logger.info(
                 "%s: recovery confirmation %s/%s",
-                service_name,
+                name,
                 state["success_count"],
-                recovery_checks
+                recovery
             )
 
             return state
 
-        # ----------------------------------------------------
-        # RECOVERY CONFIRMED
-        # ----------------------------------------------------
-
         embed = create_embed(
-            service_name,
-            service_config.get(
-                "status_url",
-                ""
-            ),
+            name,
+            config.get("status_url", ""),
             "operational",
-            state.get(
-                "last_reason",
-                "Service restored"
-            )
+            state.get("last_reason", "Service restored")
         )
 
-        message_id = state.get(
-            "message_id"
-        )
-
-        success = edit_discord_message(
-            message_id,
+        success = edit_discord(
+            state.get("message_id"),
             embed,
             timeout
         )
@@ -962,14 +818,7 @@ def process_service(
 
             logger.info(
                 "%s: recovery confirmed",
-                service_name
-            )
-
-        else:
-
-            logger.warning(
-                "%s: recovery message update failed",
-                service_name
+                name
             )
 
         return state
@@ -983,77 +832,28 @@ def process_service(
 
 def main():
 
-    logger.info(
-        "========================================"
-    )
+    logger.info("=" * 40)
+    logger.info("Service Status Monitor started")
+    logger.info("=" * 40)
 
-    logger.info(
-        "Service Status Monitor started"
-    )
+    config = load_json(CONFIG_FILE)
 
-    logger.info(
-        "========================================"
-    )
-
-    if not CONFIG_FILE.exists():
-
-        logger.error(
-            "config.json not found"
-        )
-
-        sys.exit(1)
-
-    config = load_json(
-        CONFIG_FILE
-    )
-
-    if not isinstance(config, dict):
-
-        logger.error(
-            "Invalid configuration"
-        )
-
-        sys.exit(1)
-
-    settings = config.get(
-        "settings",
-        {}
-    )
-
-    services = config.get(
-        "services",
-        {}
-    )
+    settings = config.get("settings", {})
+    services = config.get("services", {})
 
     if not isinstance(services, dict):
+        raise ValueError("Invalid services configuration")
 
-        logger.error(
-            "Invalid services configuration"
-        )
-
-        sys.exit(1)
-
-    states = load_json(
-        STATUS_FILE,
-        {}
-    )
+    states = load_json(STATUS_FILE, {})
 
     if not isinstance(states, dict):
-
-        logger.error(
-            "Invalid status.json"
-        )
-
-        sys.exit(1)
+        raise ValueError("Invalid status.json")
 
     errors = 0
 
     for service_id, service_config in services.items():
 
-        if not service_config.get(
-            "enabled",
-            False
-        ):
+        if not service_config.get("enabled", False):
 
             logger.info(
                 "%s: monitoring disabled",
@@ -1062,47 +862,31 @@ def main():
 
             continue
 
-        previous_state = states.get(
-            service_id,
-            {}
-        )
-
         try:
 
-            new_state = process_service(
+            previous = states.get(service_id, {})
+
+            states[service_id] = process_service(
                 service_id,
                 service_config,
                 settings,
-                previous_state
+                previous
             )
 
-            states[service_id] = new_state
-
-            save_json(
-                STATUS_FILE,
-                states
-            )
+            save_json(STATUS_FILE, states)
 
         except Exception:
 
             errors += 1
 
             logger.exception(
-                "Unexpected error while checking %s",
+                "Unexpected error checking %s",
                 service_id
             )
 
-    logger.info(
-        "========================================"
-    )
-
-    logger.info(
-        "Service Status Monitor finished"
-    )
-
-    logger.info(
-        "========================================"
-    )
+    logger.info("=" * 40)
+    logger.info("Service Status Monitor finished")
+    logger.info("=" * 40)
 
     if errors:
         sys.exit(1)
