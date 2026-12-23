@@ -47,7 +47,7 @@
       ]
     },
     "steam": {
-      "enabled": true,
+      "enabled": false,
       "name": "Steam",
       "source": "steamstat",
       "url": "https://steamstat.us/not_an_api.json",
