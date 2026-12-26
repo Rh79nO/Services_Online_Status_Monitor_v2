@@ -548,6 +548,69 @@ def xbox_configured_statuses(config, field):
 
     return statuses
 
+# ============================================================
+# XBOX DIAGNOSTIC ANALYSIS
+# ============================================================
+
+def analyze_xbox_diagnostics(data):
+
+    core_services = data.get("CoreServices")
+
+    if not isinstance(core_services, list):
+        return None
+
+    observed = {}
+
+    for service in core_services:
+
+        if not isinstance(service, dict):
+            continue
+
+        service_name = service.get(
+            "Name",
+            "Unknown service"
+        )
+
+        scenarios = service.get(
+            "Scenarios",
+            []
+        )
+
+        if not isinstance(scenarios, list):
+            continue
+
+        for scenario in scenarios:
+
+            if not isinstance(scenario, dict):
+                continue
+
+            scenario_id = scenario.get("Id")
+
+            if type(scenario_id) is not int:
+                continue
+
+            scenario_name = scenario.get(
+                "Name",
+                "Unknown scenario"
+            )
+
+            status = scenario.get("Status")
+
+            status_key = xbox_status_key(status)
+
+            if status_key is None:
+                continue
+
+            status_name, status_id = status_key
+
+            observed[str(scenario_id)] = {
+                "service": service_name,
+                "scenario": scenario_name,
+                "name": status_name,
+                "id": status_id
+            }
+
+    return observed
 
 def analyze_xbox(data, config):
 
