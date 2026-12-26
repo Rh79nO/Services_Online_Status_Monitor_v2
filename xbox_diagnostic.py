@@ -278,12 +278,18 @@ def main():
 
     html = fetch_page()
 
-    if html is None:
-        sys.exit(1)
+if html is None:
+    sys.exit(1)
 
-    analyze_text(html)
+logger.info("========================================")
+logger.info("HTML SOURCE")
+logger.info("========================================")
 
-    analyze_embedded_json(html)
+logger.info("%s", html[:10000])
+
+logger.info("========================================")
+
+analyze_text(html)
 
     logger.info(
         "========================================"
