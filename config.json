@@ -87,6 +87,13 @@
       ],
       "warning_statuses": [],
       "outage_statuses": [],
+      "xbox_diagnostics": {
+      "enabled": true,
+      "monitor_all_scenarios": true,
+      "notify_unknown_status": true,
+      "notify_recovery": true,
+      "max_notifications_per_run": 1
+    },
       "max_data_age_seconds": 1800
     }
   }
