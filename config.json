@@ -63,12 +63,31 @@
     "ubisoft": {
       "enabled": false,
       "name": "Ubisoft Connect",
-      "source": "unconfigured",
-      "important_components": [
-        "Login",
-        "Authentication",
-        "Ubisoft Connect"
-      ]
+      "source": "unconfigured"
+    },
+    "xbox": {
+      "enabled": true,
+      "name": "Xbox Network",
+      "source": "xbox_status",
+      "url": "https://xnotify.xboxlive.com/servicestatusv6/HU/hu-HU",
+      "status_url": "https://support.xbox.com/xbox-live-status",
+      "important_scenarios": {
+        "35048": "Bejelentkezés",
+        "35049": "Kapcsolat megbízhatósága",
+        "35186": "Multiplayer párosítás",
+        "35080": "Barátlista",
+        "35187": "Játékmeghívók küldése",
+        "35188": "Játékmeghívók fogadása"
+      },
+      "healthy_statuses": [
+        {
+          "name": "None",
+          "id": 1
+        }
+      ],
+      "warning_statuses": [],
+      "outage_statuses": [],
+      "max_data_age_seconds": 1800
     }
   }
 }
