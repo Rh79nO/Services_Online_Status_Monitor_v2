@@ -504,8 +504,16 @@ def xbox_status_key(status):
     if not isinstance(status, dict):
         return None
 
-    name = status.get("Name")
-    status_id = status.get("Id")
+    # Accept both API and configuration field names.
+    name = status.get(
+        "Name",
+        status.get("name")
+    )
+
+    status_id = status.get(
+        "Id",
+        status.get("id")
+    )
 
     if not isinstance(name, str):
         return None
