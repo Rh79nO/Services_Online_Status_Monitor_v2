@@ -311,6 +311,31 @@ def main():
 
     analyze_embedded_json(html)
 
+    # --------------------------------------------------------
+    # JAVASCRIPT SOURCE ANALYSIS
+    # --------------------------------------------------------
+
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(html, "html.parser")
+
+    logger.info("========================================")
+    logger.info("JAVASCRIPT SOURCES")
+    logger.info("========================================")
+
+    scripts = soup.find_all("script", src=True)
+
+    if not scripts:
+        logger.warning("No external JavaScript files found")
+
+    for script in scripts:
+        logger.info(
+            "Script URL: %s",
+            script.get("src")
+        )
+
+    logger.info("========================================")
+
     logger.info(
         "========================================"
     )
@@ -322,7 +347,6 @@ def main():
     logger.info(
         "========================================"
     )
-
 
 if __name__ == "__main__":
     main()
