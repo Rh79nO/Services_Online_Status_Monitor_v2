@@ -2,29 +2,29 @@
   "discord": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 499,
+    "success_count": 500,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:40:45.150546+00:00"
+    "last_checked": "2026-12-26T19:08:33.012948+00:00"
   },
   "openai": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 496,
+    "success_count": 497,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:40:45.335562+00:00"
+    "last_checked": "2026-12-26T19:08:33.238504+00:00"
   },
   "epic": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 499,
+    "success_count": 500,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:40:45.527235+00:00"
+    "last_checked": "2026-12-26T19:08:33.288667+00:00"
   },
   "steam": {
     "status": "operational",
@@ -47,10 +47,558 @@
   "xbox": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 3,
+    "success_count": 4,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:40:45.650150+00:00"
+    "last_checked": "2026-12-26T19:08:33.388772+00:00",
+    "observed_statuses": {
+      "35048": {
+        "service": "Fiók és profil",
+        "scenario": "Bejelentkezés",
+        "name": "None",
+        "id": 1
+      },
+      "35053": {
+        "service": "Fiók és profil",
+        "scenario": "Bejelentkezés több eszközre",
+        "name": "None",
+        "id": 1
+      },
+      "35036": {
+        "service": "Fiók és profil",
+        "scenario": "Profilok létrehozása",
+        "name": "None",
+        "id": 1
+      },
+      "35045": {
+        "service": "Fiók és profil",
+        "scenario": "Profilok frissítése",
+        "name": "None",
+        "id": 1
+      },
+      "35046": {
+        "service": "Fiók és profil",
+        "scenario": "Fiók áttelepítése",
+        "name": "None",
+        "id": 1
+      },
+      "35043": {
+        "service": "Fiók és profil",
+        "scenario": "Fiókbeállítások",
+        "name": "None",
+        "id": 1
+      },
+      "35038": {
+        "service": "Fiók és profil",
+        "scenario": "Adatvédelmi beállítások",
+        "name": "None",
+        "id": 1
+      },
+      "35040": {
+        "service": "Fiók és profil",
+        "scenario": "Játékosképek",
+        "name": "None",
+        "id": 1
+      },
+      "35044": {
+        "service": "Fiók és profil",
+        "scenario": "Becenév kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "35047": {
+        "service": "Fiók és profil",
+        "scenario": "Otthoni XBOX",
+        "name": "None",
+        "id": 1
+      },
+      "35042": {
+        "service": "Fiók és profil",
+        "scenario": "Avatarok",
+        "name": "None",
+        "id": 1
+      },
+      "35037": {
+        "service": "Fiók és profil",
+        "scenario": "Microsoft Rewards",
+        "name": "None",
+        "id": 1
+      },
+      "35061": {
+        "service": "Online biztonság és család",
+        "scenario": "A családi beállítások módosítása",
+        "name": "None",
+        "id": 1
+      },
+      "35062": {
+        "service": "Online biztonság és család",
+        "scenario": "Családtagok módosítása",
+        "name": "None",
+        "id": 1
+      },
+      "35211": {
+        "service": "Store és előfizetések",
+        "scenario": "Játékok vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35212": {
+        "service": "Store és előfizetések",
+        "scenario": "Game Pass-játékok vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35134": {
+        "service": "Store és előfizetések",
+        "scenario": "A visszamenőlegesen kompatibilis játékok vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35218": {
+        "service": "Store és előfizetések",
+        "scenario": "Előfizetések megvásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35243": {
+        "service": "Store és előfizetések",
+        "scenario": "XBOX konzolok és -tartozékok vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35233": {
+        "service": "Store és előfizetések",
+        "scenario": "Vásárlás hitelkártyával",
+        "name": "None",
+        "id": 1
+      },
+      "35234": {
+        "service": "Store és előfizetések",
+        "scenario": "Ajándékkártyák használata",
+        "name": "None",
+        "id": 1
+      },
+      "35235": {
+        "service": "Store és előfizetések",
+        "scenario": "Vásárlás fiókegyenleggel",
+        "name": "None",
+        "id": 1
+      },
+      "35224": {
+        "service": "Store és előfizetések",
+        "scenario": "Kódok beváltása",
+        "name": "None",
+        "id": 1
+      },
+      "35231": {
+        "service": "Store és előfizetések",
+        "scenario": "Játékon belüli vásárlások",
+        "name": "None",
+        "id": 1
+      },
+      "35232": {
+        "service": "Store és előfizetések",
+        "scenario": "DLC vagy bővítmények vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35238": {
+        "service": "Store és előfizetések",
+        "scenario": "Játékok vagy alkalmazások ajándékozása",
+        "name": "None",
+        "id": 1
+      },
+      "37889": {
+        "service": "Store és előfizetések",
+        "scenario": "Kívánságlista",
+        "name": "None",
+        "id": 1
+      },
+      "35236": {
+        "service": "Store és előfizetések",
+        "scenario": "Tartalmak előrendelése",
+        "name": "None",
+        "id": 1
+      },
+      "35227": {
+        "service": "Store és előfizetések",
+        "scenario": "Előfizetések kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "35220": {
+        "service": "Store és előfizetések",
+        "scenario": "XBOX Game Pass vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35221": {
+        "service": "Store és előfizetések",
+        "scenario": "XBOX Game Pass Core vásárlása",
+        "name": "None",
+        "id": 1
+      },
+      "35223": {
+        "service": "Store és előfizetések",
+        "scenario": "Próbaverziós előfizetések használata",
+        "name": "None",
+        "id": 1
+      },
+      "35216": {
+        "service": "Store és előfizetések",
+        "scenario": "Letöltés és telepítés",
+        "name": "None",
+        "id": 1
+      },
+      "35217": {
+        "service": "Store és előfizetések",
+        "scenario": "A telepíteni kívánt játékok megtekintése",
+        "name": "None",
+        "id": 1
+      },
+      "35206": {
+        "service": "Store és előfizetések",
+        "scenario": "Kifizetések kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "35195": {
+        "service": "Store és előfizetések",
+        "scenario": "Game Pass-küldetések teljesítése",
+        "name": "None",
+        "id": 1
+      },
+      "35197": {
+        "service": "Store és előfizetések",
+        "scenario": "XBOX Game Pass-előnyök beváltása",
+        "name": "None",
+        "id": 1
+      },
+      "35199": {
+        "service": "Store és előfizetések",
+        "scenario": "Game Pass-játékok megtekintése",
+        "name": "None",
+        "id": 1
+      },
+      "35200": {
+        "service": "Store és előfizetések",
+        "scenario": "EA Play-játékok indítása és kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "38441": {
+        "service": "Store és előfizetések",
+        "scenario": "EA SPORTS MVP+ tagság indítása és kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "37911": {
+        "service": "Store és előfizetések",
+        "scenario": "Riot-játékok indítása és kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "37912": {
+        "service": "Store és előfizetések",
+        "scenario": "Ubisoft-játékok indítása és kezelése Ubisoft+ vagy Game Pass előfizetéssel",
+        "name": "None",
+        "id": 1
+      },
+      "35202": {
+        "service": "Store és előfizetések",
+        "scenario": "Game Pass-ajánlások",
+        "name": "None",
+        "id": 1
+      },
+      "35203": {
+        "service": "Store és előfizetések",
+        "scenario": "Game Pass újdonságok",
+        "name": "None",
+        "id": 1
+      },
+      "35239": {
+        "service": "Store és előfizetések",
+        "scenario": "Játékok megtekintése",
+        "name": "None",
+        "id": 1
+      },
+      "35240": {
+        "service": "Store és előfizetések",
+        "scenario": "Hibás árak",
+        "name": "None",
+        "id": 1
+      },
+      "35090": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Barátok kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "35080": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Barátok listája",
+        "name": "None",
+        "id": 1
+      },
+      "35085": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Barátjavaslatok",
+        "name": "None",
+        "id": 1
+      },
+      "35084": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Barátok profilja",
+        "name": "None",
+        "id": 1
+      },
+      "35086": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Legutóbbi játékosok",
+        "name": "None",
+        "id": 1
+      },
+      "35076": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Klubok megtekintése",
+        "name": "None",
+        "id": 1
+      },
+      "35077": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Csatlakozás klubokhoz",
+        "name": "None",
+        "id": 1
+      },
+      "35078": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Klubok kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "35106": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Partik létrehozása",
+        "name": "None",
+        "id": 1
+      },
+      "35110": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Partikhoz való csatlakozás",
+        "name": "None",
+        "id": 1
+      },
+      "35118": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Partikezelés",
+        "name": "None",
+        "id": 1
+      },
+      "35113": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Particsevegés hangja",
+        "name": "None",
+        "id": 1
+      },
+      "35121": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Particsevegés szövege",
+        "name": "None",
+        "id": 1
+      },
+      "35096": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Üzenetek megtekintése",
+        "name": "None",
+        "id": 1
+      },
+      "35097": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Üzenetek küldése",
+        "name": "None",
+        "id": 1
+      },
+      "35100": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Értesítések",
+        "name": "None",
+        "id": 1
+      },
+      "35071": {
+        "service": "Barátok és közösségi tevékenység",
+        "scenario": "Tevékenységcsatorna",
+        "name": "None",
+        "id": 1
+      },
+      "35178": {
+        "service": "Megosztása és közvetítés",
+        "scenario": "Játékklipek rögzítése",
+        "name": "None",
+        "id": 1
+      },
+      "35182": {
+        "service": "Megosztása és közvetítés",
+        "scenario": "Játékklipek feltöltése",
+        "name": "None",
+        "id": 1
+      },
+      "35180": {
+        "service": "Megosztása és közvetítés",
+        "scenario": "Képernyőképek készítése",
+        "name": "None",
+        "id": 1
+      },
+      "35185": {
+        "service": "Megosztása és közvetítés",
+        "scenario": "Felvételek kezelése",
+        "name": "None",
+        "id": 1
+      },
+      "35168": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "A konzol beállítása",
+        "name": "None",
+        "id": 1
+      },
+      "35175": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "Konzolfrissítések",
+        "name": "None",
+        "id": 1
+      },
+      "35049": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "A kapcsolat megbízhatósága",
+        "name": "None",
+        "id": 1
+      },
+      "35166": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "Vezeték nélküli hálózatkezelés",
+        "name": "None",
+        "id": 1
+      },
+      "35167": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "Vezetékes hálózatkezelés",
+        "name": "None",
+        "id": 1
+      },
+      "35158": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "A konzol indítása",
+        "name": "None",
+        "id": 1
+      },
+      "35160": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "Gyors folytatás",
+        "name": "None",
+        "id": 1
+      },
+      "35156": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "A konzol kezdőképernyője",
+        "name": "None",
+        "id": 1
+      },
+      "35154": {
+        "service": "Eszközök és hálózatkezelés",
+        "scenario": "Hangparancsok",
+        "name": "None",
+        "id": 1
+      },
+      "35186": {
+        "service": "Többrésztvevős játék",
+        "scenario": "Párosítási szabály",
+        "name": "None",
+        "id": 1
+      },
+      "35187": {
+        "service": "Többrésztvevős játék",
+        "scenario": "Játékmeghívók küldése",
+        "name": "None",
+        "id": 1
+      },
+      "35188": {
+        "service": "Többrésztvevős játék",
+        "scenario": "Játékmeghívók fogadása",
+        "name": "None",
+        "id": 1
+      },
+      "35190": {
+        "service": "Többrésztvevős játék",
+        "scenario": "Csoport keresésének létrehozása",
+        "name": "None",
+        "id": 1
+      },
+      "35194": {
+        "service": "Többrésztvevős játék",
+        "scenario": "Csatlakozás csoport kereséséhez",
+        "name": "None",
+        "id": 1
+      },
+      "35060": {
+        "service": "Felhőalapú játékok és távoli játék",
+        "scenario": "Felhőalapú játékok indítása",
+        "name": "None",
+        "id": 1
+      },
+      "35059": {
+        "service": "Felhőalapú játékok és távoli játék",
+        "scenario": "Várakozási idők",
+        "name": "None",
+        "id": 1
+      },
+      "37710": {
+        "service": "Felhőalapú játékok és távoli játék",
+        "scenario": "Távoli játék",
+        "name": "None",
+        "id": 1
+      },
+      "35247": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "XBOX-webhelyek",
+        "name": "None",
+        "id": 1
+      },
+      "35249": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "Az XBOX ügyfélszolgálatának webhelye",
+        "name": "None",
+        "id": 1
+      },
+      "35248": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "Az XBOX ügyfélszolgálata",
+        "name": "None",
+        "id": 1
+      },
+      "35251": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "Az XBOX ügyfélszolgálatának csevegése",
+        "name": "None",
+        "id": 1
+      },
+      "35252": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "Hívás kérése",
+        "name": "None",
+        "id": 1
+      },
+      "35225": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "Visszatérítések kérése",
+        "name": "None",
+        "id": 1
+      },
+      "35245": {
+        "service": "Támogatás és szolgáltatások",
+        "scenario": "Várakozási idők",
+        "name": "None",
+        "id": 1
+      }
+    }
   }
 }
