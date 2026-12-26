@@ -250,6 +250,114 @@ def analyze_embedded_json(html):
                     index
                 )
 
+# ============================================================
+# JAVASCRIPT API DIAGNOSTIC
+# ============================================================
+
+def analyze_javascript():
+
+    js_url = (
+        "https://support.xbox.com"
+        "/assets/index-DLevQ9y1.js"
+    )
+
+    logger.info("========================================")
+    logger.info("JAVASCRIPT API DIAGNOSTIC")
+    logger.info("========================================")
+
+    try:
+
+        response = requests.get(
+            js_url,
+            timeout=20,
+            headers={
+                "User-Agent": "XboxStatusDiagnostic/1.0"
+            }
+        )
+
+        logger.info(
+            "JavaScript HTTP status: %s",
+            response.status_code
+        )
+
+        response.raise_for_status()
+
+        javascript = response.text
+
+        logger.info(
+            "JavaScript size: %s characters",
+            len(javascript)
+        )
+
+        keywords = [
+            "serviceStatus",
+            "serviceHealth",
+            "xbox-live-status",
+            "api/",
+            "status",
+            "outage",
+            "incident",
+            "multiplayer"
+        ]
+
+        for keyword in keywords:
+
+            pattern = re.compile(
+                rf".{{0,120}}{re.escape(keyword)}.{{0,120}}",
+                re.IGNORECASE
+            )
+
+            matches = pattern.findall(javascript)
+
+            if matches:
+
+                logger.info(
+                    "Keyword: %s | matches: %s",
+                    keyword,
+                    len(matches)
+                )
+
+                for match in matches[:5]:
+
+                    logger.info(
+                        "  %s",
+                        match[:300]
+                    )
+
+        logger.info("========================================")
+        logger.info("POTENTIAL API URLS")
+        logger.info("========================================")
+
+        urls = set(
+            re.findall(
+                r'https?://[^\s"\'<>]+',
+                javascript
+            )
+        )
+
+        for url in sorted(urls):
+
+            if any(
+                keyword in url.lower()
+                for keyword in [
+                    "xbox",
+                    "status",
+                    "service",
+                    "api"
+                ]
+            ):
+
+                logger.info(
+                    "URL: %s",
+                    url[:300]
+                )
+
+    except requests.RequestException as error:
+
+        logger.error(
+            "JavaScript download failed: %s",
+            error
+        )
 
 # ============================================================
 # MAIN
@@ -310,6 +418,8 @@ def main():
     analyze_text(html)
 
     analyze_embedded_json(html)
+
+    analyze_javascript()
 
     # --------------------------------------------------------
     # JAVASCRIPT SOURCE ANALYSIS
