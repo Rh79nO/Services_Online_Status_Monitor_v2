@@ -1332,11 +1332,14 @@ def process_service(service_id, config, settings, previous):
 
     if source == "steamstat":
 
-        current = analyze_steam(data, config)
+        current = analyze_steam(
+            data,
+            config
+        )
 
-        elif source == "xbox_status":
+    elif source == "xbox_status":
 
-        # Diagnostic status-change tracking.
+        # Xbox diagnosztikai állapotváltozások figyelése
         state = process_xbox_diagnostics(
             data,
             state,
@@ -1344,7 +1347,7 @@ def process_service(service_id, config, settings, previous):
             settings
         )
 
-        # Existing Xbox status evaluation.
+        # Xbox normál státuszértékelése
         current = analyze_xbox(
             data,
             config
@@ -1352,8 +1355,10 @@ def process_service(service_id, config, settings, previous):
 
     elif source in {"statuspage", "component_status"}:
 
-
-        current = analyze_statuspage(data, config)
+        current = analyze_statuspage(
+            data,
+            config
+        )
 
     else:
 
