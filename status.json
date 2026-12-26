@@ -2,29 +2,29 @@
   "discord": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 496,
+    "success_count": 497,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:10:54.694835+00:00"
+    "last_checked": "2026-12-26T18:24:35.502905+00:00"
   },
   "openai": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 493,
+    "success_count": 494,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:10:54.847697+00:00"
+    "last_checked": "2026-12-26T18:24:35.772144+00:00"
   },
   "epic": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 496,
+    "success_count": 497,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-26T18:10:54.871288+00:00"
+    "last_checked": "2026-12-26T18:24:35.932806+00:00"
   },
   "steam": {
     "status": "operational",
@@ -43,5 +43,14 @@
     "message_id": null,
     "last_reason": "",
     "last_checked": null
+  },
+  "xbox": {
+    "status": "operational",
+    "fail_count": 0,
+    "success_count": 1,
+    "alert_sent": false,
+    "message_id": null,
+    "last_reason": "",
+    "last_checked": "2026-12-26T18:24:36.206101+00:00"
   }
 }
