@@ -614,6 +614,209 @@ def analyze_xbox_diagnostics(data):
 
 def analyze_xbox(data, config):
 
+    # ============================================================
+# XBOX DIAGNOSTIC NOTIFICATIONS
+# ============================================================
+
+def process_xbox_diagnostics(
+    data,
+    state,
+    config,
+    settings
+):
+
+    diagnostic_config = config.get(
+        "xbox_diagnostics",
+        {}
+    )
+
+    if not diagnostic_config.get(
+        "enabled",
+        False
+    ):
+        return state
+
+    observed = analyze_xbox_diagnostics(data)
+
+    if observed is None:
+
+        logger.warning(
+            "Xbox diagnostics: invalid API structure"
+        )
+
+        return state
+
+    previous = state.get(
+        "observed_statuses",
+        {}
+    )
+
+    if not isinstance(previous, dict):
+        previous = {}
+
+    healthy = ("None", 1)
+
+    changes = []
+
+    for scenario_id, current in observed.items():
+
+        current_key = (
+            current["name"],
+            current["id"]
+        )
+
+        old = previous.get(
+            scenario_id
+        )
+
+        old_key = None
+
+        if isinstance(old, dict):
+
+            old_key = (
+                old.get("name"),
+                old.get("id")
+            )
+
+        # First observation: establish baseline.
+        if old_key is None:
+
+            if current_key != healthy:
+
+                changes.append({
+                    "scenario": current["scenario"],
+                    "service": current["service"],
+                    "old": "Not previously observed",
+                    "new": f"{current_key[0]} / {current_key[1]}"
+                })
+
+        elif old_key != current_key:
+
+            changes.append({
+                "scenario": current["scenario"],
+                "service": current["service"],
+                "old": f"{old_key[0]} / {old_key[1]}",
+                "new": f"{current_key[0]} / {current_key[1]}"
+            })
+
+    state["observed_statuses"] = observed
+
+    if not changes:
+        return state
+
+    logger.info(
+        "Xbox diagnostics: %s status changes detected",
+        len(changes)
+    )
+
+    for change in changes:
+
+        logger.info(
+            "Xbox change: %s / %s | %s -> %s",
+            change["service"],
+            change["scenario"],
+            change["old"],
+            change["new"]
+        )
+
+    # One aggregated Discord message per run.
+
+    max_changes = 10
+
+    lines = []
+
+    for change in changes[:max_changes]:
+
+        lines.append(
+            f"**{change['scenario']}**\n"
+            f"{change['old']} → {change['new']}"
+        )
+
+    if len(changes) > max_changes:
+
+        lines.append(
+            f"... és további {len(changes) - max_changes} változás."
+        )
+
+    details = "\n\n".join(lines)
+
+    all_recovered = all(
+        change["new"] == "None / 1"
+        for change in changes
+    )
+
+    if all_recovered:
+
+        title = (
+            "🟢 Xbox Network | "
+            "Diagnosztikai helyreállás"
+        )
+
+        color = 3066993
+
+    else:
+
+        title = (
+            "🟡 Xbox Network | "
+            "Új státusz észlelve"
+        )
+
+        color = 16776960
+
+    embed = {
+        "title": title,
+        "description": (
+            "Az Xbox hivatalos státuszadataiban "
+            "változást észleltünk.\n\n"
+            "Ez diagnosztikai értesítés, "
+            "nem megerősített szolgáltatásleállás."
+        ),
+        "color": color,
+        "fields": [
+            {
+                "name": "Állapotváltozások",
+                "value": details[:1000],
+                "inline": False
+            }
+        ],
+        "footer": {
+            "text": "Xbox Status Diagnostic"
+        },
+        "timestamp": utc_now(),
+        "url": config.get(
+            "status_url",
+            "https://support.xbox.com/xbox-live-status"
+        )
+    }
+
+    timeout = max(
+        1,
+        int(settings.get(
+            "request_timeout",
+            15
+        ))
+    )
+
+    username = settings.get(
+        "discord_username",
+        "Service Status Monitor"
+    )
+
+    message_id = send_discord(
+        embed,
+        username,
+        timeout
+    )
+
+    if message_id:
+
+        logger.info(
+            "Xbox diagnostic notification sent: %s",
+            message_id
+        )
+
+    return state
+
     # --------------------------------------------------------
     # VALIDATE ROOT STRUCTURE
     # --------------------------------------------------------
@@ -1128,7 +1331,19 @@ def process_service(service_id, config, settings, previous):
 
     elif source == "xbox_status":
 
-        current = analyze_xbox(data, config)
+    # Diagnostic status-change tracking.
+    state = process_xbox_diagnostics(
+        data,
+        state,
+        config,
+        settings
+    )
+
+    # Existing Xbox status evaluation.
+    current = analyze_xbox(
+        data,
+        config
+    )
 
     elif source in {"statuspage", "component_status"}:
 
