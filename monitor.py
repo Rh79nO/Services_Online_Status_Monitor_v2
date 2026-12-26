@@ -612,9 +612,7 @@ def analyze_xbox_diagnostics(data):
 
     return observed
 
-def analyze_xbox(data, config):
-
-    # ============================================================
+# ============================================================
 # XBOX DIAGNOSTIC NOTIFICATIONS
 # ============================================================
 
@@ -816,6 +814,13 @@ def process_xbox_diagnostics(
         )
 
     return state
+
+
+# ============================================================
+# XBOX STATUS ANALYSIS
+# ============================================================
+
+def analyze_xbox(data, config):
 
     # --------------------------------------------------------
     # VALIDATE ROOT STRUCTURE
@@ -1329,23 +1334,24 @@ def process_service(service_id, config, settings, previous):
 
         current = analyze_steam(data, config)
 
-    elif source == "xbox_status":
+        elif source == "xbox_status":
 
-    # Diagnostic status-change tracking.
-    state = process_xbox_diagnostics(
-        data,
-        state,
-        config,
-        settings
-    )
+        # Diagnostic status-change tracking.
+        state = process_xbox_diagnostics(
+            data,
+            state,
+            config,
+            settings
+        )
 
-    # Existing Xbox status evaluation.
-    current = analyze_xbox(
-        data,
-        config
-    )
+        # Existing Xbox status evaluation.
+        current = analyze_xbox(
+            data,
+            config
+        )
 
     elif source in {"statuspage", "component_status"}:
+
 
         current = analyze_statuspage(data, config)
 
