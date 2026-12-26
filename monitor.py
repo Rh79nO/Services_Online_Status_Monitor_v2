@@ -2,12 +2,17 @@ import os
 import sys
 import json
 import logging
+
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 import requests
 
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
 CONFIG_FILE = Path("config.json")
 STATUS_FILE = Path("status.json")
@@ -99,7 +104,7 @@ def fetch_json(url, timeout):
             url,
             timeout=timeout,
             headers={
-                "User-Agent": "ServiceStatusMonitor/3.0",
+                "User-Agent": "ServiceStatusMonitor/4.0",
                 "Accept": "application/json"
             }
         )
@@ -491,7 +496,342 @@ def analyze_steam(data, config):
 
 
 # ============================================================
-# DISCORD
+# XBOX STATUS ANALYSIS
+# ============================================================
+
+def xbox_status_key(status):
+
+    if not isinstance(status, dict):
+        return None
+
+    name = status.get("Name")
+    status_id = status.get("Id")
+
+    if not isinstance(name, str):
+        return None
+
+    if type(status_id) is not int:
+        return None
+
+    return (name, status_id)
+
+
+def xbox_configured_statuses(config, field):
+
+    values = config.get(field, [])
+
+    if not isinstance(values, list):
+        raise ValueError(
+            f"Xbox configuration invalid: {field}"
+        )
+
+    statuses = set()
+
+    for item in values:
+
+        key = xbox_status_key(item)
+
+        if key is None:
+            raise ValueError(
+                f"Invalid Xbox status mapping: {field}"
+            )
+
+        statuses.add(key)
+
+    return statuses
+
+
+def analyze_xbox(data, config):
+
+    # --------------------------------------------------------
+    # VALIDATE ROOT STRUCTURE
+    # --------------------------------------------------------
+
+    status_root = data.get("Status")
+
+    if not isinstance(status_root, dict):
+
+        return result(
+            "unknown",
+            "Xbox Status section missing"
+        )
+
+    overall = status_root.get("Overall")
+
+    if not isinstance(overall, dict):
+
+        return result(
+            "unknown",
+            "Xbox Overall status missing"
+        )
+
+    core_services = data.get("CoreServices")
+
+    if not isinstance(core_services, list):
+
+        return result(
+            "unknown",
+            "Xbox CoreServices missing"
+        )
+
+    important = config.get(
+        "important_scenarios",
+        {}
+    )
+
+    if not isinstance(important, dict) or not important:
+
+        return result(
+            "unknown",
+            "No Xbox scenarios configured"
+        )
+
+    # --------------------------------------------------------
+    # VALIDATE DATA FRESHNESS
+    # --------------------------------------------------------
+
+    updated_text = overall.get("LastUpdated")
+
+    if not isinstance(updated_text, str):
+
+        return result(
+            "unknown",
+            "Xbox update timestamp missing"
+        )
+
+    try:
+
+        updated = datetime.fromisoformat(
+            updated_text.replace("Z", "+00:00")
+        )
+
+        if updated.tzinfo is None:
+            raise ValueError("Timezone missing")
+
+        age = (
+            datetime.now(timezone.utc)
+            - updated.astimezone(timezone.utc)
+        ).total_seconds()
+
+    except (ValueError, OverflowError):
+
+        return result(
+            "unknown",
+            "Invalid Xbox update timestamp"
+        )
+
+    max_age = max(
+        60,
+        int(config.get(
+            "max_data_age_seconds",
+            1800
+        ))
+    )
+
+    if age < -300 or age > max_age:
+
+        return result(
+            "unknown",
+            f"Xbox data stale or invalid: {age:.0f}s"
+        )
+
+    # --------------------------------------------------------
+    # CONFIGURED STATUS MAPPINGS
+    # --------------------------------------------------------
+
+    healthy = xbox_configured_statuses(
+        config,
+        "healthy_statuses"
+    )
+
+    warnings = xbox_configured_statuses(
+        config,
+        "warning_statuses"
+    )
+
+    outages = xbox_configured_statuses(
+        config,
+        "outage_statuses"
+    )
+
+    if not healthy:
+
+        return result(
+            "unknown",
+            "No healthy Xbox status configured"
+        )
+
+    if (
+        healthy & warnings
+        or healthy & outages
+        or warnings & outages
+    ):
+
+        return result(
+            "unknown",
+            "Overlapping Xbox status mappings"
+        )
+
+    # --------------------------------------------------------
+    # FIND IMPORTANT SCENARIOS
+    # --------------------------------------------------------
+
+    found = {}
+
+    for service in core_services:
+
+        if not isinstance(service, dict):
+            continue
+
+        scenarios = service.get("Scenarios")
+
+        if not isinstance(scenarios, list):
+            continue
+
+        for scenario in scenarios:
+
+            if not isinstance(scenario, dict):
+                continue
+
+            scenario_id = scenario.get("Id")
+
+            if type(scenario_id) is not int:
+                continue
+
+            scenario_id = str(scenario_id)
+
+            if scenario_id not in important:
+                continue
+
+            if scenario_id in found:
+
+                return result(
+                    "unknown",
+                    f"Duplicate Xbox scenario: {scenario_id}"
+                )
+
+            found[scenario_id] = scenario
+
+    missing = set(important) - set(found)
+
+    if missing:
+
+        return result(
+            "unknown",
+            "Missing Xbox scenarios: "
+            + ", ".join(sorted(missing))
+        )
+
+    # --------------------------------------------------------
+    # ANALYZE SCENARIOS
+    # --------------------------------------------------------
+
+    problems = []
+    degraded = []
+    unknown = []
+
+    for scenario_id, scenario in found.items():
+
+        name = important[scenario_id]
+
+        status_key = xbox_status_key(
+            scenario.get("Status")
+        )
+
+        if status_key is None:
+
+            unknown.append(
+                f"{name}: invalid status"
+            )
+
+            continue
+
+        status_name, status_id = status_key
+
+        incidents = scenario.get("Incidents")
+
+        if not isinstance(incidents, list):
+
+            unknown.append(
+                f"{name}: invalid incidents"
+            )
+
+            continue
+
+        logger.info(
+            "Xbox scenario: %s | status=%s | id=%s | incidents=%s",
+            name,
+            status_name,
+            status_id,
+            len(incidents)
+        )
+
+        if status_key in outages:
+
+            problems.append(
+                f"{name}: {status_name}"
+            )
+
+        elif status_key in warnings:
+
+            degraded.append(
+                f"{name}: {status_name}"
+            )
+
+        elif status_key in healthy:
+
+            if incidents:
+
+                # An incident is present, but its severity
+                # is not established by the supplied sample.
+                unknown.append(
+                    f"{name}: incident data requires review"
+                )
+
+        else:
+
+            unknown.append(
+                f"{name}: unknown status {status_name}/{status_id}"
+            )
+
+    # --------------------------------------------------------
+    # FINAL RESULT
+    # --------------------------------------------------------
+
+    if unknown:
+
+        logger.warning(
+            "Xbox unknown conditions: %s",
+            "; ".join(unknown)
+        )
+
+        return result(
+            "unknown",
+            "; ".join(unknown)
+        )
+
+    if problems:
+
+        return result(
+            "outage",
+            "; ".join(problems)
+        )
+
+    if degraded:
+
+        return result(
+            "degraded",
+            "; ".join(degraded)
+        )
+
+    return result(
+        "operational",
+        "All monitored Xbox Network scenarios operational"
+    )
+
+
+# ============================================================
+# DISCORD WEBHOOK
 # ============================================================
 
 def valid_webhook():
@@ -637,7 +977,7 @@ def edit_discord(message_id, embed, timeout):
 
 
 # ============================================================
-# STATE
+# STATE MANAGEMENT
 # ============================================================
 
 def default_state():
@@ -652,6 +992,10 @@ def default_state():
         "last_checked": None
     }
 
+
+# ============================================================
+# PROCESS SERVICE
+# ============================================================
 
 def process_service(service_id, config, settings, previous):
 
@@ -703,9 +1047,17 @@ def process_service(service_id, config, settings, previous):
 
         return state
 
+    # --------------------------------------------------------
+    # SELECT ANALYZER
+    # --------------------------------------------------------
+
     if source == "steamstat":
 
         current = analyze_steam(data, config)
+
+    elif source == "xbox_status":
+
+        current = analyze_xbox(data, config)
 
     elif source in {"statuspage", "component_status"}:
 
@@ -727,12 +1079,20 @@ def process_service(service_id, config, settings, previous):
         current["reason"]
     )
 
+    # --------------------------------------------------------
+    # UNKNOWN / DEGRADED
+    # --------------------------------------------------------
+
     if status in {"unknown", "degraded"}:
 
         state["fail_count"] = 0
         state["success_count"] = 0
 
         return state
+
+    # --------------------------------------------------------
+    # OUTAGE
+    # --------------------------------------------------------
 
     if status == "outage":
 
@@ -774,6 +1134,10 @@ def process_service(service_id, config, settings, previous):
             state["status"] = "outage"
 
         return state
+
+    # --------------------------------------------------------
+    # OPERATIONAL
+    # --------------------------------------------------------
 
     if status == "operational":
 
@@ -837,6 +1201,9 @@ def main():
     logger.info("=" * 40)
 
     config = load_json(CONFIG_FILE)
+
+    if not isinstance(config, dict):
+        raise ValueError("Invalid config.json")
 
     settings = config.get("settings", {})
     services = config.get("services", {})
