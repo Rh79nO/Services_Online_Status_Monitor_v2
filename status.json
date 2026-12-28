@@ -2,29 +2,29 @@
   "discord": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 790,
+    "success_count": 791,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-28T19:21:04.387313+00:00"
+    "last_checked": "2026-12-28T19:30:55.488567+00:00"
   },
   "openai": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 787,
+    "success_count": 788,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-28T19:21:04.537811+00:00"
+    "last_checked": "2026-12-28T19:30:55.761925+00:00"
   },
   "epic": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 790,
+    "success_count": 791,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-28T19:21:04.558673+00:00"
+    "last_checked": "2026-12-28T19:30:55.930665+00:00"
   },
   "steam": {
     "status": "operational",
@@ -47,11 +47,11 @@
   "xbox": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 294,
+    "success_count": 295,
     "alert_sent": false,
     "message_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-28T19:21:04.750167+00:00",
+    "last_checked": "2026-12-28T19:30:56.099538+00:00",
     "observed_statuses": {
       "35048": {
         "service": "Fiók és profil",
