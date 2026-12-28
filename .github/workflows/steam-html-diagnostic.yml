@@ -1,0 +1,48 @@
+name: Steam HTML Diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  steam-html-diagnostic:
+    name: Analyze SteamStat.us HTML
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    steps:
+
+      # ------------------------------------------------------
+      # 1. CHECKOUT REPOSITORY
+      # ------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------
+      # 2. SETUP PYTHON
+      # ------------------------------------------------------
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # ------------------------------------------------------
+      # 3. INSTALL DEPENDENCIES
+      # ------------------------------------------------------
+
+      - name: Install dependencies
+        run: |
+          python -m pip install requests beautifulsoup4
+
+      # ------------------------------------------------------
+      # 4. RUN STEAM HTML DIAGNOSTIC
+      # ------------------------------------------------------
+
+      - name: Run Steam HTML diagnostic
+        run: |
+          python steam_html_diagnostic.py
