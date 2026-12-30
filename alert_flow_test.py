@@ -3,6 +3,7 @@ import sys
 import json
 import tempfile
 import logging
+import time
 from pathlib import Path
 from unittest.mock import patch
 
@@ -157,6 +158,16 @@ def main():
             and state["message_id"] == message_id,
             "Continuing outage does not create new alert"
         )
+
+        # ----------------------------------------------------
+        # WAIT BEFORE RECOVERY
+        # ----------------------------------------------------
+
+        logger.info(
+            "Waiting 30 seconds before simulated recovery..."
+        )
+
+        time.sleep(30)
 
         # ----------------------------------------------------
         # 4. FIRST RECOVERY
