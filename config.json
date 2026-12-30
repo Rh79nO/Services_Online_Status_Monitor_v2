@@ -95,7 +95,7 @@
       "max_notifications_per_run": 1
     },
       "max_data_age_seconds": 1800
-    }
+    },
     "playstation": {
       "enabled": true,
       "name": "PlayStation Network",
