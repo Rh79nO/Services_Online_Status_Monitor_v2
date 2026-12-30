@@ -1108,225 +1108,225 @@ def analyze_xbox(data, config):
         "All monitored Xbox Network scenarios operational"
     )
 
-    # ============================================================
-    # PLAYSTATION STATUS ANALYSIS
-    # ============================================================
-    
-    def analyze_playstation(data, config):
-    
-        country_code = config.get(
-            "country_code",
-            "HU"
-        )
-    
-        important_services = set(
-            config.get(
-                "important_services",
-                []
-            )
-        )
-    
-        outage_types = set(
-            config.get(
-                "outage_types",
-                ["Outage"]
-            )
-        )
-    
-        warning_types = set(
-            config.get(
-                "warning_types",
-                ["Degraded", "Maintenance", "Planned"]
-            )
-        )
-    
-        # --------------------------------------------------------
-        # VALIDATE ROOT STRUCTURE
-        # --------------------------------------------------------
-    
-        countries = data.get("countries")
-    
-        if not isinstance(countries, list):
-    
-            return result(
-                "unknown",
-                "PlayStation countries list missing"
-            )
-    
-        # --------------------------------------------------------
-        # FIND COUNTRY
-        # --------------------------------------------------------
-    
-        country = None
-    
-        for item in countries:
-    
-            if not isinstance(item, dict):
-                continue
-    
-            if item.get("countryCode") == country_code:
-    
-                country = item
-                break
-    
-        if country is None:
-    
-            return result(
-                "unknown",
-                f"PlayStation country not found: {country_code}"
-            )
-    
-        # --------------------------------------------------------
-        # VALIDATE SERVICES
-        # --------------------------------------------------------
-    
-        services = country.get("services")
-    
-        if not isinstance(services, list):
-    
-            return result(
-                "unknown",
-                "PlayStation services list missing"
-            )
-    
-        found_services = set()
-    
-        outages = []
-        warnings = []
-        unknown = []
-    
-        # --------------------------------------------------------
-        # ANALYZE IMPORTANT SERVICES
-        # --------------------------------------------------------
-    
-        for service in services:
-    
-            if not isinstance(service, dict):
-                continue
-    
-            service_name = service.get("serviceName")
-    
-            if service_name not in important_services:
-                continue
-    
-            if service_name in found_services:
-    
-                return result(
-                    "unknown",
-                    f"Duplicate PlayStation service: {service_name}"
-                )
-    
-            found_services.add(service_name)
-    
-            statuses = service.get("status")
-    
-            if not isinstance(statuses, list):
-    
-                unknown.append(
-                    f"{service_name}: invalid status list"
-                )
-    
-                continue
-    
-            if not statuses:
-    
-                logger.info(
-                    "PlayStation service: %s | operational",
-                    service_name
-                )
-    
-                continue
-    
-            for status_item in statuses:
-    
-                if not isinstance(status_item, dict):
-    
-                    unknown.append(
-                        f"{service_name}: invalid status entry"
-                    )
-    
-                    continue
-    
-                status_type = status_item.get(
-                    "statusType"
-                )
-    
-                status_id = status_item.get(
-                    "statusId",
-                    "unknown"
-                )
-    
-                logger.info(
-                    "PlayStation service: %s | type=%s | id=%s",
-                    service_name,
-                    status_type,
-                    status_id
-                )
-    
-                description = (
-                    f"{service_name}: {status_type}"
-                )
-    
-                if status_type in outage_types:
-    
-                    outages.append(description)
-    
-                elif status_type in warning_types:
-    
-                    warnings.append(description)
-    
-                else:
-    
-                    unknown.append(description)
-    
-        # --------------------------------------------------------
-        # CHECK MISSING SERVICES
-        # --------------------------------------------------------
-    
-        missing = important_services - found_services
-    
-        if missing:
-    
-            return result(
-                "unknown",
-                "Missing PlayStation services: "
-                + ", ".join(sorted(missing))
-            )
-    
-        # --------------------------------------------------------
-        # FINAL RESULT
-        # --------------------------------------------------------
-    
-        if unknown:
-    
-            logger.warning(
-                "PlayStation unknown conditions: %s",
-                "; ".join(unknown)
-            )
-    
-            return result(
-                "unknown",
-                "; ".join(unknown)
-            )
-    
-        if outages:
-    
-            return result(
-                "outage",
-                "; ".join(dict.fromkeys(outages))
-            )
-    
-        if warnings:
-    
-            return result(
-                "degraded",
-                "; ".join(dict.fromkeys(warnings))
-            )
-    
+# ============================================================
+# PLAYSTATION STATUS ANALYSIS
+# ============================================================
+
+def analyze_playstation(data, config):
+
+country_code = config.get(
+    "country_code",
+    "HU"
+)
+
+important_services = set(
+    config.get(
+        "important_services",
+        []
+    )
+)
+
+outage_types = set(
+    config.get(
+        "outage_types",
+        ["Outage"]
+    )
+)
+
+warning_types = set(
+    config.get(
+        "warning_types",
+        ["Degraded", "Maintenance", "Planned"]
+    )
+)
+
+# --------------------------------------------------------
+# VALIDATE ROOT STRUCTURE
+# --------------------------------------------------------
+
+countries = data.get("countries")
+
+if not isinstance(countries, list):
+
+    return result(
+        "unknown",
+        "PlayStation countries list missing"
+    )
+
+# --------------------------------------------------------
+# FIND COUNTRY
+# --------------------------------------------------------
+
+country = None
+
+for item in countries:
+
+    if not isinstance(item, dict):
+        continue
+
+    if item.get("countryCode") == country_code:
+
+        country = item
+        break
+
+if country is None:
+
+    return result(
+        "unknown",
+        f"PlayStation country not found: {country_code}"
+    )
+
+# --------------------------------------------------------
+# VALIDATE SERVICES
+# --------------------------------------------------------
+
+services = country.get("services")
+
+if not isinstance(services, list):
+
+    return result(
+        "unknown",
+        "PlayStation services list missing"
+    )
+
+found_services = set()
+
+outages = []
+warnings = []
+unknown = []
+
+# --------------------------------------------------------
+# ANALYZE IMPORTANT SERVICES
+# --------------------------------------------------------
+
+for service in services:
+
+    if not isinstance(service, dict):
+        continue
+
+    service_name = service.get("serviceName")
+
+    if service_name not in important_services:
+        continue
+
+    if service_name in found_services:
+
         return result(
-            "operational",
-            "Important PlayStation Network services operational"
+            "unknown",
+            f"Duplicate PlayStation service: {service_name}"
         )
+
+    found_services.add(service_name)
+
+    statuses = service.get("status")
+
+    if not isinstance(statuses, list):
+
+        unknown.append(
+            f"{service_name}: invalid status list"
+        )
+
+        continue
+
+    if not statuses:
+
+        logger.info(
+            "PlayStation service: %s | operational",
+            service_name
+        )
+
+        continue
+
+    for status_item in statuses:
+
+        if not isinstance(status_item, dict):
+
+            unknown.append(
+                f"{service_name}: invalid status entry"
+            )
+
+            continue
+
+        status_type = status_item.get(
+            "statusType"
+        )
+
+        status_id = status_item.get(
+            "statusId",
+            "unknown"
+        )
+
+        logger.info(
+            "PlayStation service: %s | type=%s | id=%s",
+            service_name,
+            status_type,
+            status_id
+        )
+
+        description = (
+            f"{service_name}: {status_type}"
+        )
+
+        if status_type in outage_types:
+
+            outages.append(description)
+
+        elif status_type in warning_types:
+
+            warnings.append(description)
+
+        else:
+
+            unknown.append(description)
+
+# --------------------------------------------------------
+# CHECK MISSING SERVICES
+# --------------------------------------------------------
+
+missing = important_services - found_services
+
+if missing:
+
+    return result(
+        "unknown",
+        "Missing PlayStation services: "
+        + ", ".join(sorted(missing))
+    )
+
+# --------------------------------------------------------
+# FINAL RESULT
+# --------------------------------------------------------
+
+if unknown:
+
+    logger.warning(
+        "PlayStation unknown conditions: %s",
+        "; ".join(unknown)
+    )
+
+    return result(
+        "unknown",
+        "; ".join(unknown)
+    )
+
+if outages:
+
+    return result(
+        "outage",
+        "; ".join(dict.fromkeys(outages))
+    )
+
+if warnings:
+
+    return result(
+        "degraded",
+        "; ".join(dict.fromkeys(warnings))
+    )
+
+return result(
+    "operational",
+    "Important PlayStation Network services operational"
+)
 
 # ============================================================
 # DISCORD WEBHOOK
