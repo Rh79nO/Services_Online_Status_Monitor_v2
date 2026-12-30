@@ -1216,6 +1216,26 @@ def analyze_playstation(data, config):
         if not isinstance(service, dict):
             continue
 
+        logger.info(
+            "PlayStation service fields: %s",
+            list(service.keys())
+        )
+
+        logger.info(
+            "PlayStation service identifiers: %s",
+            {
+                key: value
+                for key, value in service.items()
+                if key in {
+                    "serviceName",
+                    "name",
+                    "serviceId",
+                    "id",
+                    "serviceCode"
+                }
+            }
+        )
+
         service_name = service.get(
             "serviceName"
         )
