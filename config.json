@@ -96,5 +96,25 @@
     },
       "max_data_age_seconds": 1800
     }
+    "playstation": {
+      "enabled": true,
+      "name": "PlayStation Network",
+      "source": "playstation_status",
+      "url": "https://status.playstation.com/data/statuses/region/SCEE.json",
+      "status_url": "https://status.playstation.com/",
+      "country_code": "HU",
+      "important_services": [
+        "Account_Management",
+        "Gaming_And_Social"
+      ],
+      "outage_types": [
+        "Outage"
+      ],
+      "warning_types": [
+        "Degraded",
+        "Maintenance",
+        "Planned"
+      ]
+    }
   }
 }
