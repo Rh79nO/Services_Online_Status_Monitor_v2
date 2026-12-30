@@ -1236,20 +1236,23 @@ def analyze_playstation(data, config):
             }
         )
 
+        service_id = service.get("serviceId")
+
         service_name = service.get(
-            "serviceName"
+            "serviceName",
+            service_id
         )
 
-        if service_name not in important_services:
+        if service_id not in important_services:
             continue
 
-        if service_name in found_services:
+        if service_id in found_services:
             return result(
                 "unknown",
                 f"Duplicate PlayStation service: {service_name}"
             )
 
-        found_services.add(service_name)
+        found_services.add(service_id)
 
         statuses = service.get("status")
 
