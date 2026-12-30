@@ -1114,10 +1114,10 @@ def analyze_xbox(data, config):
 
 def analyze_playstation(data, config):
 
-country_code = config.get(
-    "country_code",
-    "HU"
-)
+    country_code = config.get(
+        "country_code",
+        "HU"
+    )
 
 important_services = set(
     config.get(
