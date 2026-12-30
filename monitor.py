@@ -1146,12 +1146,12 @@ warning_types = set(
 
 countries = data.get("countries")
 
-if not isinstance(countries, list):
-
-    return result(
-        "unknown",
-        "PlayStation countries list missing"
-    )
+    if not isinstance(countries, list):
+    
+        return result(
+            "unknown",
+            "PlayStation countries list missing"
+        )
 
 # --------------------------------------------------------
 # FIND COUNTRY
