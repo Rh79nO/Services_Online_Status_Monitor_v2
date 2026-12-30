@@ -1599,6 +1599,17 @@ def process_service(service_id, config, settings, previous):
     status = current["status"]
 
     # --------------------------------------------------------
+    # LOG SERVICE STATUS
+    # --------------------------------------------------------
+
+    logger.info(
+        "%s: %s | %s",
+        name,
+        status,
+        current["reason"]
+    )
+
+    # --------------------------------------------------------
     # UNKNOWN / DEGRADED
     # --------------------------------------------------------
 
