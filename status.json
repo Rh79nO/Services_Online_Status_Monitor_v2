@@ -2,29 +2,53 @@
   "discord": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 1157,
+    "success_count": 1158,
     "alert_sent": false,
     "message_id": null,
+    "channel_id": null,
+    "guild_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-31T08:40:40.604798+00:00"
+    "last_checked": "2026-12-31T08:50:45.819835+00:00",
+    "outage_detected_at": null,
+    "alert_sent_at": null,
+    "recovery_detected_at": null,
+    "recovery_confirmed_at": null,
+    "original_message_updated": false,
+    "recovery_message_sent": false
   },
   "openai": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 1154,
+    "success_count": 1155,
     "alert_sent": false,
     "message_id": null,
+    "channel_id": null,
+    "guild_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-31T08:40:40.791280+00:00"
+    "last_checked": "2026-12-31T08:50:46.049063+00:00",
+    "outage_detected_at": null,
+    "alert_sent_at": null,
+    "recovery_detected_at": null,
+    "recovery_confirmed_at": null,
+    "original_message_updated": false,
+    "recovery_message_sent": false
   },
   "epic": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 1157,
+    "success_count": 1158,
     "alert_sent": false,
     "message_id": null,
+    "channel_id": null,
+    "guild_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-31T08:40:40.954076+00:00"
+    "last_checked": "2026-12-31T08:50:46.206666+00:00",
+    "outage_detected_at": null,
+    "alert_sent_at": null,
+    "recovery_detected_at": null,
+    "recovery_confirmed_at": null,
+    "original_message_updated": false,
+    "recovery_message_sent": false
   },
   "steam": {
     "status": "operational",
@@ -47,11 +71,19 @@
   "xbox": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 661,
+    "success_count": 662,
     "alert_sent": false,
     "message_id": null,
+    "channel_id": null,
+    "guild_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-31T08:40:41.112369+00:00",
+    "last_checked": "2026-12-31T08:50:46.482319+00:00",
+    "outage_detected_at": null,
+    "alert_sent_at": null,
+    "recovery_detected_at": null,
+    "recovery_confirmed_at": null,
+    "original_message_updated": false,
+    "recovery_message_sent": false,
     "observed_statuses": {
       "35048": {
         "service": "Fiók és profil",
@@ -604,10 +636,18 @@
   "playstation": {
     "status": "operational",
     "fail_count": 0,
-    "success_count": 84,
+    "success_count": 85,
     "alert_sent": false,
     "message_id": null,
+    "channel_id": null,
+    "guild_id": null,
     "last_reason": "",
-    "last_checked": "2026-12-31T08:40:41.212908+00:00"
+    "last_checked": "2026-12-31T08:50:46.690893+00:00",
+    "outage_detected_at": null,
+    "alert_sent_at": null,
+    "recovery_detected_at": null,
+    "recovery_confirmed_at": null,
+    "original_message_updated": false,
+    "recovery_message_sent": false
   }
 }
