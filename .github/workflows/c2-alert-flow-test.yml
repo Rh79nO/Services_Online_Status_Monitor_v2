@@ -46,5 +46,6 @@ jobs:
       - name: Run C2 alert flow test
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_GUILD_ID: ${{ secrets.DISCORD_GUILD_ID }}
         run: |
           python c2_alert_flow_test.py
