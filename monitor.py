@@ -1389,28 +1389,33 @@ def format_duration(start, end):
 
 
 def discord_message_link(state):
+
     message_id = state.get("message_id")
     channel_id = state.get("channel_id")
-    guild_id = state.get("guild_id")
 
-    if not message_id or not channel_id:
+    guild_id = os.getenv(
+        "DISCORD_GUILD_ID",
+        ""
+    ).strip()
+
+    if not message_id or not channel_id or not guild_id:
         return None
 
-    if not (
-        str(message_id).isdigit()
-        and str(channel_id).isdigit()
+    if not all(
+        str(value).isdigit()
+        for value in [
+            message_id,
+            channel_id,
+            guild_id
+        ]
     ):
         return None
 
-    if guild_id and not str(guild_id).isdigit():
-        return None
-
-    guild = str(guild_id) if guild_id else "@me"
-
     return (
         "https://discord.com/channels/"
-        f"{guild}/{channel_id}/{message_id}"
+        f"{guild_id}/{channel_id}/{message_id}"
     )
+
 
 # ============================================================
 # C2 DISCORD EMBEDS
