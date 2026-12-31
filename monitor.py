@@ -1337,6 +1337,260 @@ def analyze_playstation(data, config):
     )
 
 # ============================================================
+# C2 TIME AND MESSAGE HELPERS
+# ============================================================
+
+def parse_utc(value):
+    if not value:
+        return None
+
+    try:
+        parsed = datetime.fromisoformat(
+            value.replace("Z", "+00:00")
+        )
+
+        if parsed.tzinfo is None:
+            return None
+
+        return parsed.astimezone(timezone.utc)
+
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def format_time(value):
+    parsed = parse_utc(value)
+
+    if parsed is None:
+        return "Nem ismert"
+
+    return parsed.strftime("%Y.%m.%d. %H:%M UTC")
+
+
+def format_duration(start, end):
+    start_dt = parse_utc(start)
+    end_dt = parse_utc(end)
+
+    if start_dt is None or end_dt is None:
+        return "Nem ismert"
+
+    seconds = max(
+        0,
+        int((end_dt - start_dt).total_seconds())
+    )
+
+    hours, remainder = divmod(seconds, 3600)
+    minutes, _ = divmod(remainder, 60)
+
+    if hours:
+        return f"{hours} óra {minutes} perc"
+
+    return f"{minutes} perc"
+
+
+def discord_message_link(state):
+    message_id = state.get("message_id")
+    channel_id = state.get("channel_id")
+    guild_id = state.get("guild_id")
+
+    if not message_id or not channel_id:
+        return None
+
+    if not (
+        str(message_id).isdigit()
+        and str(channel_id).isdigit()
+    ):
+        return None
+
+    if guild_id and not str(guild_id).isdigit():
+        return None
+
+    guild = str(guild_id) if guild_id else "@me"
+
+    return (
+        "https://discord.com/channels/"
+        f"{guild}/{channel_id}/{message_id}"
+    )
+
+# ============================================================
+# C2 DISCORD EMBEDS
+# ============================================================
+
+def create_c2_outage_embed(name, url, state):
+
+    embed = {
+        "title": f"🔴 {name} | Szolgáltatási probléma",
+        "description": "Jelentős szolgáltatási probléma észlelve.",
+        "color": 15158332,
+        "fields": [
+            {
+                "name": "Állapot",
+                "value": "🔴 Fennálló probléma",
+                "inline": False
+            },
+            {
+                "name": "Hiba első észlelése",
+                "value": format_time(
+                    state.get("outage_detected_at")
+                ),
+                "inline": True
+            },
+            {
+                "name": "Riasztás elküldve",
+                "value": format_time(
+                    state.get("alert_sent_at")
+                ),
+                "inline": True
+            },
+            {
+                "name": "Eredeti hibaleírás",
+                "value": (
+                    state.get("last_reason")
+                    or "Nincs részlet"
+                )[:1000],
+                "inline": False
+            }
+        ],
+        "footer": {
+            "text": "Service Status Monitor | C2"
+        },
+        "timestamp": utc_now()
+    }
+
+    if url:
+        embed["url"] = url
+
+    return embed
+
+
+def create_c2_recovered_embed(name, url, state):
+
+    embed = create_c2_outage_embed(
+        name,
+        url,
+        state
+    )
+
+    embed["title"] = f"🟢 {name} | Helyreállt"
+    embed["description"] = (
+        "A korábban észlelt szolgáltatási probléma "
+        "helyreállása megerősítve."
+    )
+    embed["color"] = 3066993
+
+    embed["fields"][0]["value"] = "🟢 Helyreállt"
+
+    embed["fields"].extend([
+        {
+            "name": "Helyreállás első észlelése",
+            "value": format_time(
+                state.get("recovery_detected_at")
+            ),
+            "inline": True
+        },
+        {
+            "name": "Helyreállás megerősítve",
+            "value": format_time(
+                state.get("recovery_confirmed_at")
+            ),
+            "inline": True
+        },
+        {
+            "name": "Megfigyelt fennakadás",
+            "value": format_duration(
+                state.get("outage_detected_at"),
+                state.get("recovery_detected_at")
+            ),
+            "inline": False
+        }
+    ])
+
+    return embed
+
+
+def create_c2_recovery_notice(name, state):
+
+    link = discord_message_link(state)
+
+    details = (
+        f"**Hiba észlelve:** "
+        f"{format_time(state.get('outage_detected_at'))}\n"
+        f"**Helyreállás megerősítve:** "
+        f"{format_time(state.get('recovery_confirmed_at'))}\n"
+        f"**Megfigyelt időtartam:** "
+        f"{format_duration(state.get('outage_detected_at'), state.get('recovery_detected_at'))}"
+    )
+
+    if link:
+        details += f"\n\n{link}"
+
+    return {
+        "title": f"🟢 {name} | Helyreállt",
+        "description": details,
+        "color": 3066993,
+        "footer": {
+            "text": "Service Status Monitor | C2"
+        },
+        "timestamp": utc_now()
+    }
+
+# ============================================================
+# C2 DISCORD SEND
+# ============================================================
+
+def send_discord_c2(embed, username, timeout):
+
+    if not valid_webhook():
+        logger.error("Invalid Discord webhook")
+        return None
+
+    try:
+        response = requests.post(
+            DISCORD_WEBHOOK,
+            params={"wait": "true"},
+            json={
+                "username": username,
+                "embeds": [embed]
+            },
+            timeout=timeout
+        )
+
+        response.raise_for_status()
+
+        message = response.json()
+
+        message_id = message.get("id")
+        channel_id = message.get("channel_id")
+        guild_id = message.get("guild_id")
+
+        if not message_id or not channel_id:
+            raise ValueError(
+                "Discord response missing message/channel ID"
+            )
+
+        logger.info(
+            "C2 Discord message sent: %s",
+            message_id
+        )
+
+        return {
+            "message_id": str(message_id),
+            "channel_id": str(channel_id),
+            "guild_id": (
+                str(guild_id)
+                if guild_id is not None
+                else None
+            )
+        }
+
+    except (requests.RequestException, ValueError) as error:
+        logger.error(
+            "C2 Discord send failed: %s",
+            error
+        )
+        return None
+
+# ============================================================
 # DISCORD WEBHOOK
 # ============================================================
 
@@ -1494,8 +1748,16 @@ def default_state():
         "success_count": 0,
         "alert_sent": False,
         "message_id": None,
+        "channel_id": None,
+        "guild_id": None,
         "last_reason": "",
-        "last_checked": None
+        "last_checked": None,
+        "outage_detected_at": None,
+        "alert_sent_at": None,
+        "recovery_detected_at": None,
+        "recovery_confirmed_at": None,
+        "original_message_updated": False,
+        "recovery_message_sent": False
     }
 
 
@@ -1620,6 +1882,7 @@ def process_service(service_id, config, settings, previous):
 
         state["fail_count"] = 0
         state["success_count"] = 0
+        state["recovery_detected_at"] = None
 
         return state
 
@@ -1627,46 +1890,62 @@ def process_service(service_id, config, settings, previous):
     # OUTAGE
     # --------------------------------------------------------
 
+    # --------------------------------------------------------
+    # OUTAGE
+    # --------------------------------------------------------
+
     if status == "outage":
 
-        state["fail_count"] += 1
         state["success_count"] = 0
+        state["recovery_detected_at"] = None
 
-        should_alert = (
-            state["fail_count"] >= confirmation
-            or (
-                current["critical"]
-                and settings.get("critical_immediate", True)
-            )
-        )
+        if not state["alert_sent"]:
 
-        if should_alert and not state["alert_sent"]:
+            if state["fail_count"] == 0:
+                state["outage_detected_at"] = utc_now()
 
-            embed = create_embed(
-                name,
-                config.get("status_url", ""),
-                "outage",
-                current["reason"]
-            )
+            state["fail_count"] += 1
 
-            message_id = send_discord(
-                embed,
-                username,
-                timeout
+            should_alert = (
+                state["fail_count"] >= confirmation
+                or (
+                    current["critical"]
+                    and settings.get("critical_immediate", True)
+                )
             )
 
-            if message_id:
+            if should_alert:
 
-                state["alert_sent"] = True
-                state["message_id"] = message_id
-                state["status"] = "outage"
                 state["last_reason"] = current["reason"]
+                state["alert_sent_at"] = utc_now()
 
-        elif state["alert_sent"]:
+                embed = create_c2_outage_embed(
+                    name,
+                    config.get("status_url", ""),
+                    state
+                )
+
+                sent = send_discord_c2(
+                    embed,
+                    username,
+                    timeout
+                )
+
+                if sent:
+
+                    state.update(sent)
+                    state["alert_sent"] = True
+                    state["status"] = "outage"
+                    state["original_message_updated"] = False
+                    state["recovery_message_sent"] = False
+
+        else:
 
             state["status"] = "outage"
+            state["fail_count"] += 1
 
         return state
+
 
     # --------------------------------------------------------
     # OPERATIONAL
@@ -1674,53 +1953,98 @@ def process_service(service_id, config, settings, previous):
 
     if status == "operational":
 
-        state["success_count"] += 1
         state["fail_count"] = 0
+        state["success_count"] += 1
 
         if not state["alert_sent"]:
-
             state["status"] = "operational"
+            state["outage_detected_at"] = None
+            state["recovery_detected_at"] = None
             return state
 
-        if state["success_count"] < recovery:
+        if state["success_count"] == 1:
+            state["recovery_detected_at"] = utc_now()
 
+        if state["success_count"] < recovery:
             logger.info(
                 "%s: recovery confirmation %s/%s",
                 name,
                 state["success_count"],
                 recovery
             )
-
             return state
 
-        embed = create_embed(
-            name,
-            config.get("status_url", ""),
-            "operational",
-            state.get("last_reason", "Service restored")
-        )
+        if not state["recovery_confirmed_at"]:
+            state["recovery_confirmed_at"] = utc_now()
 
-        success = edit_discord(
-            state.get("message_id"),
-            embed,
-            timeout
-        )
+        # ----------------------------------------------------
+        # STEP 1: UPDATE ORIGINAL MESSAGE
+        # ----------------------------------------------------
 
-        if success:
+        if not state["original_message_updated"]:
 
-            state["status"] = "operational"
-            state["alert_sent"] = False
-            state["message_id"] = None
-            state["last_reason"] = ""
-
-            logger.info(
-                "%s: recovery confirmed",
-                name
+            embed = create_c2_recovered_embed(
+                name,
+                config.get("status_url", ""),
+                state
             )
 
-        return state
+            success = edit_discord(
+                state.get("message_id"),
+                embed,
+                timeout
+            )
 
-    return state
+            if not success:
+                return state
+
+            state["original_message_updated"] = True
+
+        # ----------------------------------------------------
+        # STEP 2: SEND SHORT RECOVERY NOTICE
+        # ----------------------------------------------------
+
+        if not state["recovery_message_sent"]:
+
+            notice = create_c2_recovery_notice(
+                name,
+                state
+            )
+
+            sent = send_discord_c2(
+                notice,
+                username,
+                timeout
+            )
+
+            if not sent:
+                return state
+
+            state["recovery_message_sent"] = True
+
+        # ----------------------------------------------------
+        # STEP 3: CLEAR ACTIVE INCIDENT
+        # ----------------------------------------------------
+
+        state["status"] = "operational"
+        state["alert_sent"] = False
+        state["message_id"] = None
+        state["channel_id"] = None
+        state["guild_id"] = None
+        state["last_reason"] = ""
+        state["outage_detected_at"] = None
+        state["alert_sent_at"] = None
+        state["recovery_detected_at"] = None
+        state["recovery_confirmed_at"] = None
+        state["original_message_updated"] = False
+        state["recovery_message_sent"] = False
+
+        logger.info(
+            "%s: C2 recovery completed",
+            name
+        )
+
+        return state
 
 
 # ============================================================
