@@ -1,0 +1,50 @@
+name: C2 Full Alert Flow Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  c2-alert-flow-test:
+    name: Test C2 Discord Alert Flow
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 3
+
+    steps:
+
+      # ------------------------------------------------------
+      # 1. CHECKOUT
+      # ------------------------------------------------------
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ------------------------------------------------------
+      # 2. SETUP PYTHON
+      # ------------------------------------------------------
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # ------------------------------------------------------
+      # 3. INSTALL DEPENDENCIES
+      # ------------------------------------------------------
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+
+      # ------------------------------------------------------
+      # 4. RUN C2 TEST
+      # ------------------------------------------------------
+
+      - name: Run C2 alert flow test
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python c2_alert_flow_test.py
